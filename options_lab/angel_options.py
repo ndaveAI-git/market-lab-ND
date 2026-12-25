@@ -218,12 +218,12 @@ def fetch_option_chain(index_name: str = "NIFTY", expiry_override: str = None, p
     headers = _angel_headers(api_key, jwt)
 
     # 1. Fetch spot & India VIX first
-    spot_quotes = _fetch_full_quotes(headers, {
-        cfg["spot_exch"]: [cfg["spot_token"]],
-        "NSE": [VIX_TOKEN] if cfg["spot_exch"] != "NSE" else [],
-    })
+    req_spot = {cfg["spot_exch"]: [cfg["spot_token"]]}
     if cfg["spot_exch"] == "NSE":
-        spot_quotes.update(_fetch_full_quotes(headers, {"NSE": [VIX_TOKEN]}))
+        req_spot["NSE"].append(VIX_TOKEN)
+    else:
+        req_spot["NSE"] = [VIX_TOKEN]
+    spot_quotes = _fetch_full_quotes(headers, req_spot)
 
     spot_item = spot_quotes.get(cfg["spot_token"]) or {}
     vix_item = spot_quotes.get(VIX_TOKEN) or {}

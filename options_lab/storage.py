@@ -23,6 +23,8 @@ DEFAULT_SETTINGS = {
     "brokerage_per_order": 20.0,
     "telegram_bot_token": "",
     "telegram_chat_id": "",
+    "custom_stocks": [],
+    "custom_macro": [],
 }
 
 

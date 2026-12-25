@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 from options_lab import angel_options as AO
 from options_lab import confluence as CF
 from options_lab import macro_intel as MI
+from options_lab import news_fii as NF
 from options_lab import oi_traps as OT
 from options_lab import paper_trader as PT
 from options_lab import storage as ST
@@ -15,18 +16,9 @@ from options_lab.charges import calc_charges, lot_size
 
 IST = ZoneInfo("Asia/Kolkata")
 _STATE_LOCK = threading.Lock()
-_CACHE = {
-    "NIFTY": None,
-    "SENSEX": None,
-}
-_PREV_OI = {
-    "NIFTY": {},
-    "SENSEX": {},
-}
-_LAST_LOG_MIN = {
-    "NIFTY": "",
-    "SENSEX": "",
-}
+_CACHE = {"NIFTY": None, "SENSEX": None}
+_PREV_OI = {"NIFTY": {}, "SENSEX": {}}
+_LAST_LOG_MIN = {"NIFTY": "", "SENSEX": ""}
 _STARTED = False
 
 
@@ -43,7 +35,6 @@ def refresh_index(index_name: str, expiry: str = None, allow_auto: bool = False)
     if data.get("status") != "ok":
         return data
 
-    # Update baseline OI once per session if empty
     if not _PREV_OI.get(idx):
         m = {}
         for r in data.get("chain") or []:
@@ -137,16 +128,21 @@ def get_live_state(index_name: str = "NIFTY", expiry: str = None, force: bool = 
 
 def get_overview(index_name: str = "NIFTY", expiry: str = None, force: bool = False) -> dict:
     data = get_live_state(index_name, expiry=expiry, force=force)
+    st = ST.get_settings()
     nifty_spot = float(data.get("spot") or 25000.0) if data.get("index") == "NIFTY" else float((_CACHE.get("NIFTY") or {}).get("spot") or 25000.0)
     return {
         "market": data,
-        "top10": T10.get_top10_snapshot(nifty_spot=nifty_spot, force=force),
-        "macro": MI.get_macro_snapshot(force=force),
+        "top10": T10.get_top10_snapshot(nifty_spot=nifty_spot, extra_stocks=st.get("custom_stocks") or [], force=force),
+        "macro": MI.get_macro_snapshot(extra_symbols=st.get("custom_macro") or [], force=force),
         "account": PT.get_account_summary(),
-        "settings": ST.get_settings(),
+        "settings": st,
         "backtest": PT.compute_backtest_stats(),
         "trades": PT.list_trades(50),
     }
+
+
+def get_news(query: str) -> dict:
+    return {"query": query, "items": NF.fetch_news(query, limit=4)}
 
 
 def handle_post(path: str, body: dict) -> dict:

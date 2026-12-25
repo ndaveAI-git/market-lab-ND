@@ -1,4 +1,4 @@
-"""Global Macro, DXY, Brent Crude, US 10Y Yield, USD/INR, Metals & Sector Impact Engine (Yahoo Finance public data)."""
+"""Global Macro, DXY, Brent Crude, US 10Y Yield, USD/INR, Metals & Sector Impact Engine (with Prev Day OHLC & Custom Symbols)."""
 import json
 import threading
 import time
@@ -6,30 +6,31 @@ import urllib.request
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+from options_lab.news_fii import fetch_fii_dii, fetch_macro_news
+
 IST = ZoneInfo("Asia/Kolkata")
 _LOCK = threading.Lock()
-_CACHE = {"ts": 0, "data": None}
+_CACHE = {"ts": 0, "key": "", "data": None}
 
-# Verified Yahoo Finance public symbols (no API key required)
 MACRO_SYMBOLS = [
-    {"key": "sp500", "label": "S&P 500 (USA)", "sym": "^GSPC", "group": "global"},
-    {"key": "nasdaq", "label": "Nasdaq (USA)", "sym": "^IXIC", "group": "global"},
-    {"key": "nikkei", "label": "Nikkei 225 (Japan)", "sym": "^N225", "group": "global"},
-    {"key": "kospi", "label": "KOSPI (S. Korea)", "sym": "^KS11", "group": "global"},
-    {"key": "dax", "label": "DAX (Europe)", "sym": "^GDAXI", "group": "global"},
-    {"key": "ftse", "label": "FTSE 100 (UK)", "sym": "^FTSE", "group": "global"},
-    {"key": "dxy", "label": "Dollar Index (DXY)", "sym": "DX-Y.NYB", "group": "macro"},
-    {"key": "brent", "label": "Brent Crude Oil", "sym": "BZ=F", "group": "macro"},
-    {"key": "usdinr", "label": "USD / INR", "sym": "INR=X", "group": "macro"},
-    {"key": "us10y", "label": "US 10Y Yield", "sym": "^TNX", "group": "macro"},
-    {"key": "gold", "label": "Gold (COMEX)", "sym": "GC=F", "group": "commodity"},
-    {"key": "copper", "label": "Copper (Metals)", "sym": "HG=F", "group": "commodity"},
-    {"key": "indiavix", "label": "India VIX", "sym": "^INDIAVIX", "group": "india"},
+    {"key": "sp500", "label": "S&P 500 (USA)", "sym": "^GSPC", "group": "global", "news_q": "S&P 500 stock market"},
+    {"key": "nasdaq", "label": "Nasdaq (USA)", "sym": "^IXIC", "group": "global", "news_q": "Nasdaq US tech stocks"},
+    {"key": "nikkei", "label": "Nikkei 225 (Japan)", "sym": "^N225", "group": "global", "news_q": "Nikkei 225 Japan market"},
+    {"key": "kospi", "label": "KOSPI (S. Korea)", "sym": "^KS11", "group": "global", "news_q": "KOSPI South Korea market"},
+    {"key": "dax", "label": "DAX (Europe)", "sym": "^GDAXI", "group": "global", "news_q": "DAX Europe stock market"},
+    {"key": "ftse", "label": "FTSE 100 (UK)", "sym": "^FTSE", "group": "global", "news_q": "FTSE 100 UK market"},
+    {"key": "dxy", "label": "Dollar Index (DXY)", "sym": "DX-Y.NYB", "group": "macro", "news_q": "US Dollar Index DXY"},
+    {"key": "brent", "label": "Brent Crude Oil", "sym": "BZ=F", "group": "macro", "news_q": "Brent Crude oil price"},
+    {"key": "usdinr", "label": "USD / INR", "sym": "INR=X", "group": "macro", "news_q": "USD INR Indian Rupee"},
+    {"key": "us10y", "label": "US 10Y Yield", "sym": "^TNX", "group": "macro", "news_q": "US 10 year Treasury yield"},
+    {"key": "gold", "label": "Gold (COMEX)", "sym": "GC=F", "group": "commodity", "news_q": "Gold price COMEX"},
+    {"key": "copper", "label": "Copper (Metals)", "sym": "HG=F", "group": "commodity", "news_q": "Copper metals price"},
+    {"key": "indiavix", "label": "India VIX", "sym": "^INDIAVIX", "group": "india", "news_q": "India VIX NSE volatility"},
 ]
 
 
-def _fetch_yf_quote(sym: str, timeout: int = 8) -> dict:
-    """Fetch latest price & previous close via Yahoo Finance public chart API."""
+def _fetch_yf_ohlc(sym: str, timeout: int = 8) -> dict:
+    """Fetch latest price plus previous day's Open, High, Low, Close & breakout status."""
     url = f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.request.quote(sym)}?interval=1d&range=5d"
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
     try:
@@ -37,34 +38,53 @@ def _fetch_yf_quote(sym: str, timeout: int = 8) -> dict:
             d = json.loads(resp.read().decode("utf-8"))
         res = (d.get("chart") or {}).get("result") or []
         if not res:
-            return {"ok": False, "price": None, "prev_close": None, "chg_pct": None}
+            return {"ok": False}
         meta = res[0].get("meta") or {}
-        closes = [c for c in ((res[0].get("indicators") or {}).get("quote") or [{}])[0].get("close", []) if c is not None]
+        q = ((res[0].get("indicators") or {}).get("quote") or [{}])[0]
+        opens = q.get("open") or []
+        highs = q.get("high") or []
+        lows = q.get("low") or []
+        closes = q.get("close") or []
+        valid_idx = [i for i, c in enumerate(closes) if c is not None]
+        if not valid_idx:
+            return {"ok": False}
+
+        last_i = valid_idx[-1]
+        prev_i = valid_idx[-2] if len(valid_idx) >= 2 else last_i
+
         price = meta.get("regularMarketPrice")
-        if price is None and closes:
-            price = closes[-1]
-        prev_close = meta.get("chartPreviousClose") or meta.get("previousClose")
-        if prev_close is None and len(closes) >= 2:
-            prev_close = closes[-2]
+        if price is None:
+            price = closes[last_i]
+        prev_close = meta.get("chartPreviousClose") or meta.get("previousClose") or closes[prev_i]
         if price is None or not prev_close:
-            return {"ok": False, "price": None, "prev_close": None, "chg_pct": None}
-        chg = float(price) - float(prev_close)
-        chg_pct = (chg / float(prev_close)) * 100.0
+            return {"ok": False}
+
+        p = float(price)
+        pc = float(prev_close)
+        po = float(opens[prev_i]) if opens[prev_i] is not None else pc
+        ph = float(highs[prev_i]) if highs[prev_i] is not None else pc
+        pl = float(lows[prev_i]) if lows[prev_i] is not None else pc
+        chg = p - pc
+        chg_pct = (chg / pc) * 100.0
+
+        hl_status = "ABOVE_PDH" if p > ph else ("BELOW_PDL" if p < pl else "INSIDE")
         return {
             "ok": True,
-            "price": round(float(price), 2),
-            "prev_close": round(float(prev_close), 2),
+            "price": round(p, 2),
+            "prev_open": round(po, 2),
+            "prev_high": round(ph, 2),
+            "prev_low": round(pl, 2),
+            "prev_close": round(pc, 2),
             "chg": round(chg, 2),
             "chg_pct": round(chg_pct, 2),
+            "hl_status": hl_status,
         }
     except Exception as e:
-        return {"ok": False, "price": None, "prev_close": None, "chg_pct": None, "error": str(e)}
+        return {"ok": False, "error": str(e)}
 
 
 def analyze_macro_impacts(quotes: dict) -> list:
-    """Rule-based intermarket correlation alerts comparing current vs previous day close."""
     alerts = []
-
     dxy = quotes.get("dxy") or {}
     us10y = quotes.get("us10y") or {}
     brent = quotes.get("brent") or {}
@@ -75,13 +95,12 @@ def analyze_macro_impacts(quotes: dict) -> list:
         dc = float(dxy["chg_pct"])
         y_up = us10y.get("ok") and float(us10y["chg_pct"]) > 0.5
         if dc >= 0.35:
-            sev = "HIGH" if y_up else "WATCH"
             alerts.append({
                 "factor": f"DXY +{dc:.2f}% (vs prev day)",
-                "severity": sev,
+                "severity": "HIGH" if y_up else "WATCH",
                 "bias": "BEARISH",
                 "affected": "Metals (HINDALCO, TATASTEEL, JSWSTEEL, COALINDIA), NIFTY FII flow",
-                "note": "Strong Dollar weighs on global metals & EM equities. Check USD/INR & US 10Y yield before taking CE scalps." + (" US 10Y also rising — stronger risk-off." if y_up else ""),
+                "note": "Strong Dollar weighs on global metals & EM equities. Check USD/INR & US 10Y yield before CE scalps." + (" US 10Y also rising — stronger risk-off." if y_up else ""),
             })
         elif dc <= -0.35:
             alerts.append({
@@ -96,19 +115,19 @@ def analyze_macro_impacts(quotes: dict) -> list:
         bc = float(brent["chg_pct"])
         if bc >= 2.0:
             alerts.append({
-                "factor": f"Brent Crude +{bc:.2f}% (₹/Macro Stress)",
+                "factor": f"Brent Crude +{bc:.2f}% (Macro Stress)",
                 "severity": "HIGH",
                 "bias": "BEARISH",
                 "affected": "Banks (HDFCBANK, ICICIBANK, SBIN, AXISBANK), ASIANPAINT, INDIGO",
-                "note": "Sharp crude spike raises India inflation/import pressure — watch Banks, Paints & Aviation for weakness. Upstream oil (ONGC) may outperform.",
+                "note": "Sharp crude spike raises India inflation/import pressure — watch Banks, Paints & Aviation for weakness; ONGC may outperform.",
             })
         elif bc <= -2.0:
             alerts.append({
                 "factor": f"Brent Crude {bc:.2f}% (Macro Tailwind)",
                 "severity": "WATCH",
                 "bias": "BULLISH",
-                "affected": "ASIANPAINT, INDIGO, OMCs (BPCL, IOC) & Banks | Watch ONGC (-)",
-                "note": "Lower crude eases margin pressure for Paints/Aviation/OMCs and inflation pressure for Banks; watch upstream oil stocks for softness.",
+                "affected": "ASIANPAINT, INDIGO, OMCs & Banks | Watch ONGC (-)",
+                "note": "Lower crude eases margin pressure for Paints/Aviation/OMCs and inflation pressure for Banks; watch upstream oil stocks.",
             })
 
     if usdinr.get("ok") and float(usdinr["chg_pct"]) >= 0.30:
@@ -133,34 +152,45 @@ def analyze_macro_impacts(quotes: dict) -> list:
     return alerts
 
 
-def get_macro_snapshot(force: bool = False) -> dict:
+def get_macro_snapshot(extra_symbols: list = None, force: bool = False) -> dict:
+    extra_symbols = extra_symbols or []
+    cache_key = json.dumps(extra_symbols, sort_keys=True)
     now_ts = int(time.time())
     with _LOCK:
-        if not force and _CACHE["data"] and (now_ts - _CACHE["ts"] < 180):
+        if not force and _CACHE["data"] and _CACHE["key"] == cache_key and (now_ts - _CACHE["ts"] < 180):
             return _CACHE["data"]
 
     quotes = {}
     global_items = []
     macro_items = []
     for cfg in MACRO_SYMBOLS:
-        q = _fetch_yf_quote(cfg["sym"])
-        item = {**cfg, **q}
+        q = _fetch_yf_ohlc(cfg["sym"])
+        item = {**cfg, **q, "custom": False}
         quotes[cfg["key"]] = item
         if cfg["group"] == "global":
             global_items.append(item)
         else:
             macro_items.append(item)
 
-    # Simple global mood tally (only counting verified OK quotes)
+    # Custom user-added global/macro tickers
+    seen_syms = {x["sym"].upper() for x in MACRO_SYMBOLS}
+    for ex in extra_symbols:
+        sym = (ex.get("sym") if isinstance(ex, dict) else str(ex)).strip()
+        lbl = (ex.get("label") if isinstance(ex, dict) else sym).strip()
+        if not sym or sym.upper() in seen_syms:
+            continue
+        seen_syms.add(sym.upper())
+        q = _fetch_yf_ohlc(sym)
+        global_items.append({
+            "key": "c_" + sym, "label": lbl, "sym": sym, "group": "global",
+            "news_q": lbl + " market", "custom": True, **q,
+        })
+
     ok_g = [x for x in global_items if x.get("ok")]
     g_up = sum(1 for x in ok_g if float(x["chg_pct"]) > 0.1)
     g_dn = sum(1 for x in ok_g if float(x["chg_pct"]) < -0.1)
-    if ok_g:
-        mood = "RISK-ON" if g_up >= g_dn + 2 else ("RISK-OFF" if g_dn >= g_up + 2 else "MIXED")
-    else:
-        mood = "UNAVAILABLE"
+    mood = "RISK-ON" if (ok_g and g_up >= g_dn + 2) else ("RISK-OFF" if (ok_g and g_dn >= g_up + 2) else ("MIXED" if ok_g else "UNAVAILABLE"))
 
-    alerts = analyze_macro_impacts(quotes)
     snap = {
         "updated_ist": datetime.now(IST).strftime("%H:%M:%S IST"),
         "global_mood": mood,
@@ -169,10 +199,13 @@ def get_macro_snapshot(force: bool = False) -> dict:
         "global_total": len(ok_g),
         "global_markets": global_items,
         "macro_indicators": macro_items,
-        "alerts": alerts,
-        "gift_nifty_note": "GIFT Nifty live feed is not on free Yahoo Finance — verify manually in pre-market (08:30–09:05 IST) or enter in Settings.",
+        "alerts": analyze_macro_impacts(quotes),
+        "macro_news": fetch_macro_news(),
+        "fii_dii": fetch_fii_dii(force=force),
+        "gift_nifty_note": "GIFT Nifty live feed is not on free Yahoo Finance — verify manually in pre-market (08:30–09:05 IST).",
     }
     with _LOCK:
         _CACHE["ts"] = now_ts
+        _CACHE["key"] = cache_key
         _CACHE["data"] = snap
     return snap
