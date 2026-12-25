@@ -1,0 +1,189 @@
+"""Background polling service & API dispatcher for Market Lab — Options Scalp Lab."""
+import threading
+import time
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+from options_lab import angel_options as AO
+from options_lab import confluence as CF
+from options_lab import macro_intel as MI
+from options_lab import oi_traps as OT
+from options_lab import paper_trader as PT
+from options_lab import storage as ST
+from options_lab import top10_tracker as T10
+from options_lab.charges import calc_charges, lot_size
+
+IST = ZoneInfo("Asia/Kolkata")
+_STATE_LOCK = threading.Lock()
+_CACHE = {
+    "NIFTY": None,
+    "SENSEX": None,
+}
+_PREV_OI = {
+    "NIFTY": {},
+    "SENSEX": {},
+}
+_LAST_LOG_MIN = {
+    "NIFTY": "",
+    "SENSEX": "",
+}
+_STARTED = False
+
+
+def refresh_index(index_name: str, expiry: str = None, allow_auto: bool = False) -> dict:
+    idx = index_name.upper()
+    if idx not in ("NIFTY", "SENSEX"):
+        idx = "NIFTY"
+    prev_oi = _PREV_OI.get(idx) or {}
+    try:
+        data = AO.fetch_option_chain(idx, expiry_override=expiry, prev_oi_map=prev_oi)
+    except Exception as e:
+        return {"status": "error", "index": idx, "error": str(e), "live": False}
+
+    if data.get("status") != "ok":
+        return data
+
+    # Update baseline OI once per session if empty
+    if not _PREV_OI.get(idx):
+        m = {}
+        for r in data.get("chain") or []:
+            for side in ("ce", "pe"):
+                it = r.get(side) or {}
+                if it.get("token"):
+                    m[str(it["token"])] = int(it.get("oi") or 0)
+        _PREV_OI[idx] = m
+
+    st = ST.get_settings()
+    conf = CF.evaluate_confluence(
+        data,
+        sl_pct=float(st.get("sl_pct", 12.0)),
+        t1_pct=float(st.get("target1_pct", 15.0)),
+        t2_pct=float(st.get("target2_pct", 25.0)),
+    )
+    data["confluence"] = conf
+    data["best_strike"] = conf.get("best_strike")
+    data["oi_traps"] = OT.detect_oi_traps(data)
+    data["db_size_mb"] = ST.db_size_mb()
+
+    bs = data["best_strike"]
+    if bs and bs.get("entry", 0) > 0:
+        data["charges_preview"] = calc_charges(
+            idx, bs["entry"], bs["target1"], lot_size(idx), float(st.get("brokerage_per_order", 20.0))
+        )
+    else:
+        data["charges_preview"] = None
+
+    if not expiry:
+        with _STATE_LOCK:
+            _CACHE[idx] = data
+
+    if AO.is_market_hours():
+        PT.manage_open_trades(idx, data)
+        hhmm = datetime.now(IST).strftime("%H:%M")
+        if _LAST_LOG_MIN.get(idx) != hhmm:
+            ST.save_snapshot(idx, data["day"], hhmm, data)
+            _LAST_LOG_MIN[idx] = hhmm
+
+        if allow_auto and bool(st.get("auto_buy")) and conf.get("gate_pass"):
+            if float(conf.get("score") or 0) >= float(st.get("score_threshold", 75)) and bs:
+                opens = [t for t in PT.list_trades(20) if t["status"] == "OPEN" and t["index_name"] == idx]
+                if not opens:
+                    bs_with_exp = dict(bs, expiry=data.get("expiry"))
+                    PT.open_paper_trade(
+                        index_name=idx,
+                        strike_info=bs_with_exp,
+                        lots=int(st.get("default_lots", 1)),
+                        source="AUTO",
+                        entry_score=float(conf["score"]),
+                        entry_reason=conf["insight"],
+                        snapshot_meta={"spot": data["spot"], "vix": data["vix"], "pcr": data["metrics"]["pcr_oi"]},
+                    )
+    return data
+
+
+def _worker():
+    while True:
+        try:
+            wait_s = 15 if AO.is_market_hours() else 120
+            for idx in ("NIFTY", "SENSEX"):
+                refresh_index(idx, allow_auto=True)
+            time.sleep(wait_s)
+        except Exception:
+            time.sleep(30)
+
+
+def start_background():
+    global _STARTED
+    if _STARTED:
+        return
+    ST.init_db()
+    _STARTED = True
+    t = threading.Thread(target=_worker, name="options-lab-worker", daemon=True)
+    t.start()
+
+
+def get_live_state(index_name: str = "NIFTY", expiry: str = None, force: bool = False) -> dict:
+    idx = index_name.upper()
+    if idx not in ("NIFTY", "SENSEX"):
+        idx = "NIFTY"
+    if expiry or force:
+        return refresh_index(idx, expiry=expiry, allow_auto=False)
+    with _STATE_LOCK:
+        cached = _CACHE.get(idx)
+    if cached and (int(time.time()) - int(cached.get("ts") or 0) < 25):
+        return cached
+    return refresh_index(idx, allow_auto=False)
+
+
+def get_overview(index_name: str = "NIFTY", expiry: str = None, force: bool = False) -> dict:
+    data = get_live_state(index_name, expiry=expiry, force=force)
+    nifty_spot = float(data.get("spot") or 25000.0) if data.get("index") == "NIFTY" else float((_CACHE.get("NIFTY") or {}).get("spot") or 25000.0)
+    return {
+        "market": data,
+        "top10": T10.get_top10_snapshot(nifty_spot=nifty_spot, force=force),
+        "macro": MI.get_macro_snapshot(force=force),
+        "account": PT.get_account_summary(),
+        "settings": ST.get_settings(),
+        "backtest": PT.compute_backtest_stats(),
+        "trades": PT.list_trades(50),
+    }
+
+
+def handle_post(path: str, body: dict) -> dict:
+    if path == "/api/opt/trade/buy":
+        idx = (body.get("index") or "NIFTY").upper()
+        lots = max(1, int(body.get("lots") or 1))
+        st_data = get_live_state(idx)
+        strike_info = body.get("strike_info") or st_data.get("best_strike")
+        if not strike_info:
+            return {"ok": False, "error": "No strike available."}
+        strike_info = dict(strike_info)
+        strike_info.setdefault("expiry", st_data.get("expiry", ""))
+        conf = st_data.get("confluence") or {}
+        return PT.open_paper_trade(
+            index_name=idx,
+            strike_info=strike_info,
+            lots=lots,
+            source="MANUAL",
+            entry_score=float(conf.get("score") or 0),
+            entry_reason=conf.get("insight") or "Manual paper entry",
+            snapshot_meta={"spot": st_data.get("spot"), "vix": st_data.get("vix")},
+        )
+    if path == "/api/opt/trade/close":
+        tid = int(body.get("trade_id") or 0)
+        exit_px = float(body.get("exit_price") or 0)
+        if exit_px <= 0:
+            opens = [t for t in PT.list_trades(50) if t["id"] == tid]
+            if opens:
+                st_data = get_live_state(opens[0]["index_name"])
+                for r in st_data.get("chain") or []:
+                    for side in ("ce", "pe"):
+                        it = r.get(side) or {}
+                        if str(it.get("token")) == str(opens[0].get("token")):
+                            exit_px = float(it.get("bid") or it.get("ltp") or 0)
+        if exit_px <= 0:
+            return {"ok": False, "error": "Exit price unavailable."}
+        return PT.close_paper_trade(tid, exit_px, body.get("reason") or "MANUAL_EXIT")
+    if path == "/api/opt/settings":
+        return {"ok": True, "settings": ST.update_settings(body or {})}
+    return {"ok": False, "error": "Unknown POST endpoint"}
