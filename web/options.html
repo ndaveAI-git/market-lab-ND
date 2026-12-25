@@ -9,43 +9,69 @@
     --bg: #0b0f14; --card: #121820; --card2: #171f2a; --line: #232f3f;
     --txt: #e8eef6; --mut: #8fa0b5; --g: #10b981; --g2: rgba(16,185,129,.14);
     --r: #ef4444; --r2: rgba(239,68,68,.14); --a: #f59e0b; --a2: rgba(245,158,11,.14);
-    --b: #38bdf8;
+    --b: #38bdf8; --b2: rgba(56,189,248,.14); --c: #22d3ee;
   }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--txt); font-size: 13px; }
-  .wrap { max-width: 1480px; margin: 0 auto; padding: 12px 14px 48px; }
-  .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 12px; }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
+  .wrap { max-width: 1500px; margin: 0 auto; padding: 12px 14px 48px; }
+  .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 10px; }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; flex-wrap: wrap; }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--g); display: inline-block; box-shadow: 0 0 8px var(--g); }
   .dot.off { background: var(--a); box-shadow: none; }
   .dot.err { background: var(--r); box-shadow: none; }
-  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
   .seg { display: inline-flex; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-  .seg button { background: transparent; border: 0; color: var(--mut); padding: 6px 12px; cursor: pointer; font-weight: 600; font-size: 12px; }
+  .seg button { background: transparent; border: 0; color: var(--mut); padding: 6px 11px; cursor: pointer; font-weight: 600; font-size: 12px; }
   .seg button.on { background: var(--g2); color: var(--g); }
-  .btn { background: var(--card2); border: 1px solid var(--line); color: var(--txt); padding: 6px 11px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 600; }
+  .btn { background: var(--card2); border: 1px solid var(--line); color: var(--txt); padding: 6px 10px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
   .btn:hover { border-color: var(--b); }
   .btn.pri { background: var(--g); color: #052e16; border-color: var(--g); }
   .btn.dan { background: var(--r); color: #fff; border-color: var(--r); }
-  .btn.warn { background: var(--a2); color: var(--a); border-color: rgba(245,158,11,.4); }
-  .pill { font-size: 11px; padding: 4px 9px; border-radius: 999px; font-weight: 700; border: 1px solid var(--line); background: var(--card2); color: var(--mut); }
-  .pill.g { background: var(--g2); color: var(--g); border-color: rgba(16,185,129,.35); }
-  .pill.r { background: var(--r2); color: var(--r); border-color: rgba(239,68,68,.35); }
-  .pill.a { background: var(--a2); color: var(--a); border-color: rgba(245,158,11,.35); }
+  .btn.sm { padding: 3px 8px; font-size: 11px; }
+  .pill { font-size: 11px; padding: 4px 9px; border-radius: 999px; font-weight: 700; border: 1px solid var(--line); background: var(--card2); color: var(--mut); display: inline-flex; align-items: center; gap: 4px; }
+  .pill.g { background: var(--g2); color: var(--g); border-color: rgba(16,185,129,.4); }
+  .pill.r { background: var(--r2); color: var(--r); border-color: rgba(239,68,68,.4); }
+  .pill.a { background: var(--a2); color: var(--a); border-color: rgba(245,158,11,.4); }
+  .pill.b { background: var(--b2); color: var(--b); border-color: rgba(56,189,248,.4); }
+  .pill.clickable { cursor: pointer; }
+  .pill.clickable:hover { filter: brightness(1.2); }
 
-  .kpi-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px; margin-bottom: 12px; }
-  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
-  .kpi .lbl { color: var(--mut); font-size: 11px; margin-bottom: 4px; }
-  .kpi .val { font-size: 18px; font-weight: 700; }
+  @keyframes pulseGreen { 0%,100%{box-shadow:0 0 0 1px rgba(16,185,129,.45),0 0 14px rgba(16,185,129,.22)} 50%{box-shadow:0 0 0 2px rgba(16,185,129,.95),0 0 24px rgba(16,185,129,.48)} }
+  @keyframes pulseRed { 0%,100%{box-shadow:0 0 0 1px rgba(239,68,68,.45),0 0 14px rgba(239,68,68,.22)} 50%{box-shadow:0 0 0 2px rgba(239,68,68,.95),0 0 24px rgba(239,68,68,.5)} }
+  @keyframes pulseAmber { 0%,100%{box-shadow:0 0 0 1px rgba(245,158,11,.45),0 0 12px rgba(245,158,11,.2)} 50%{box-shadow:0 0 0 2px rgba(245,158,11,.95),0 0 22px rgba(245,158,11,.45)} }
+  @keyframes pulseCyan { 0%,100%{box-shadow:0 0 0 1px rgba(56,189,248,.4),0 0 10px rgba(56,189,248,.18)} 50%{box-shadow:0 0 0 2px rgba(56,189,248,.85),0 0 18px rgba(56,189,248,.35)} }
+  .vfx-bull_glow, .vfx-green { animation: pulseGreen 1.9s infinite; border-color: var(--g) !important; }
+  .vfx-bull_soft { border-color: rgba(16,185,129,.65) !important; }
+  .vfx-bear_glow, .vfx-red { animation: pulseRed 1.8s infinite; border-color: var(--r) !important; }
+  .vfx-bear_soft { border-color: rgba(239,68,68,.65) !important; }
+  .vfx-warn, .vfx-amber { animation: pulseAmber 2s infinite; border-color: var(--a) !important; }
+  .vfx-cyan { animation: pulseCyan 2.4s infinite; border-color: var(--b) !important; }
+
+  .kpi-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-bottom: 10px; }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; position: relative; transition: border-color .2s; }
+  .kpi .lbl { color: var(--mut); font-size: 11px; margin-bottom: 3px; display: flex; justify-content: space-between; align-items: center; }
+  .kpi .val { font-size: 18px; font-weight: 800; }
   .kpi .sub { font-size: 11px; margin-top: 2px; color: var(--mut); }
-  .up { color: var(--g); } .dn { color: var(--r); } .am { color: var(--a); }
+  .kpi .zone-tag { font-size: 10px; font-weight: 700; margin-top: 3px; display: inline-block; padding: 1px 6px; border-radius: 4px; background: var(--card2); }
 
-  .grid3 { display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 12px; margin-bottom: 12px; }
-  @media (max-width: 1100px) { .grid3 { grid-template-columns: 1fr; } }
+  /* Hover / Tap Tooltip */
+  .has-tip { cursor: help; }
+  .tip-box { display: none; position: absolute; left: 0; top: calc(100% + 6px); width: 270px; z-index: 500; background: #0d131b; border: 1px solid var(--b); border-radius: 10px; padding: 10px 12px; font-size: 11.5px; line-height: 1.45; color: var(--txt); box-shadow: 0 10px 28px rgba(0,0,0,.65); pointer-events: none; }
+  .has-tip:hover .tip-box, .has-tip.tip-open .tip-box { display: block; }
+
+  /* Combined VIX + PCR Regime Banner */
+  .regime-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-radius: 11px; background: var(--card); border: 1px solid var(--line); margin-bottom: 12px; }
+  .regime-banner .r-title { font-weight: 800; font-size: 12.5px; }
+  .regime-banner .r-desc { font-size: 11.5px; color: var(--mut); flex: 1; min-width: 240px; }
+
+  .up { color: var(--g); } .dn { color: var(--r); } .am { color: var(--a); } .cy { color: var(--b); }
+  .grid3 { display: grid; grid-template-columns: 1.1fr 1fr 1.05fr; gap: 12px; margin-bottom: 12px; }
+  .grid2 { display: grid; grid-template-columns: 1.18fr 1fr; gap: 12px; margin-bottom: 12px; }
+  @media (max-width: 1100px) { .grid3, .grid2 { grid-template-columns: 1fr; } }
 
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin-bottom: 12px; }
-  .grid3 .card { margin-bottom: 0; }
-  .chead { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid var(--line); cursor: pointer; user-select: none; }
+  .grid3 .card, .grid2 .card { margin-bottom: 0; }
+  .chead { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); cursor: pointer; user-select: none; flex-wrap: wrap; }
   .chead h3 { margin: 0; font-size: 13px; font-weight: 700; }
   .chead .chev { color: var(--mut); font-size: 12px; transition: transform .2s; }
   .card.collapsed .cbody { display: none; }
@@ -53,21 +79,37 @@
   .card.collapsed .chev { transform: rotate(-90deg); }
   .cbody { padding: 12px 14px; }
 
-  .gex-row { display: grid; grid-template-columns: 58px 1fr 1fr 56px; align-items: center; gap: 6px; margin-bottom: 5px; font-size: 11px; }
+  .gex-row { display: grid; grid-template-columns: 58px 1fr 1fr 54px; align-items: center; gap: 6px; margin-bottom: 5px; font-size: 11px; }
   .gex-bar-wrap { height: 14px; background: #0e141c; border-radius: 3px; position: relative; overflow: hidden; }
   .gex-bar-l { position: absolute; right: 0; top: 0; bottom: 0; background: var(--r); border-radius: 3px 0 0 3px; }
   .gex-bar-r { position: absolute; left: 0; top: 0; bottom: 0; background: var(--g); border-radius: 0 3px 3px 0; }
   .gex-flip { border-top: 1px dashed var(--a); border-bottom: 1px dashed var(--a); padding: 2px 0; }
 
-  .gauge-wrap { display: flex; flex-direction: column; align-items: center; margin: 4px 0 12px; }
-  .factor { margin-bottom: 8px; }
+  .gauge-wrap { display: flex; flex-direction: column; align-items: center; margin: 2px 0 10px; }
+  .factor { margin-bottom: 7px; }
   .factor .fl { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 3px; color: var(--mut); }
   .bar { height: 7px; background: #0e141c; border-radius: 99px; overflow: hidden; }
   .bar > i { display: block; height: 100%; background: var(--g); border-radius: 99px; }
 
-  .box { background: var(--card2); border: 1px solid var(--line); border-radius: 9px; padding: 10px 12px; margin-top: 10px; }
+  .box { background: var(--card2); border: 1px solid var(--line); border-radius: 9px; padding: 10px 12px; margin-top: 9px; }
   .kv { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
   .kv span:first-child { color: var(--mut); }
+  .bs-hero { background: linear-gradient(135deg, rgba(16,185,129,.12), rgba(18,24,32,.6)); border: 1px solid rgba(16,185,129,.35); border-radius: 10px; padding: 11px 13px; display: flex; justify-content: space-between; align-items: center; }
+  .bs-hero.pe { background: linear-gradient(135deg, rgba(239,68,68,.14), rgba(18,24,32,.6)); border-color: rgba(239,68,68,.4); }
+
+  .chip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .mchip { background: var(--card2); border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; font-size: 11px; position: relative; transition: border-color .2s; }
+  .mchip.pdh { border-color: rgba(16,185,129,.65); box-shadow: inset 0 0 12px rgba(16,185,129,.1); }
+  .mchip.pdl { border-color: rgba(239,68,68,.65); box-shadow: inset 0 0 12px rgba(239,68,68,.1); }
+  .mchip .mn { color: var(--mut); font-weight: 600; display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+  .mchip .mv { font-weight: 800; font-size: 14px; margin: 2px 0; }
+  .mchip .ohlc { font-size: 10px; color: var(--mut); margin-top: 4px; border-top: 1px solid rgba(255,255,255,.06); padding-top: 3px; display: flex; justify-content: space-between; }
+
+  .alert-item { padding: 8px 10px; border-radius: 8px; margin-bottom: 6px; font-size: 11.5px; background: var(--card2); border-left: 3px solid var(--a); }
+  .alert-item.BEARISH { border-left-color: var(--r); }
+  .alert-item.BULLISH { border-left-color: var(--g); }
+  .news-link { display: block; padding: 6px 8px; border-radius: 6px; background: #0e141c; margin-bottom: 5px; color: var(--txt); text-decoration: none; font-size: 11.5px; border: 1px solid #1d2735; }
+  .news-link:hover { border-color: var(--b); color: var(--b); }
 
   .tbl-wrap { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
@@ -75,39 +117,29 @@
   th { color: var(--mut); font-weight: 600; background: #0e141c; position: sticky; top: 0; }
   tr.atm { background: rgba(56,189,248,.08); }
   td.strike { text-align: center; font-weight: 700; color: var(--b); background: #0f1620; }
-  td.clk { cursor: pointer; }
-  td.clk:hover { background: rgba(16,185,129,.12); text-decoration: underline; }
+  td.clk, .clk { cursor: pointer; }
+  td.clk:hover, .clk:hover { color: var(--b); text-decoration: underline; }
+  .col-menu { display: none; position: absolute; right: 12px; top: 42px; z-index: 400; background: #0e141c; border: 1px solid var(--b); border-radius: 9px; padding: 10px; width: 210px; box-shadow: 0 10px 26px rgba(0,0,0,.6); }
+  .col-menu.on { display: block; }
+  .col-menu label { display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: var(--txt); margin-bottom: 6px; cursor: pointer; }
+  .col-menu input { width: auto; }
 
-  .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.72); z-index: 9999; align-items: center; justify-content: center; padding: 12px; }
+  /* Floating News Popover */
+  #newsPop { display: none; position: fixed; z-index: 9999; width: 320px; max-width: 92vw; background: #0d131c; border: 1px solid var(--b); border-radius: 10px; padding: 11px 13px; box-shadow: 0 12px 32px rgba(0,0,0,.75); }
+  #newsPop.on { display: block; }
+
+  .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.74); z-index: 9999; align-items: center; justify-content: center; padding: 12px; }
   .modal-bg.on { display: flex; }
   .modal { background: var(--card); border: 1px solid var(--line); border-radius: 12px; width: 100%; max-width: 780px; max-height: 90vh; overflow: auto; }
   .mhead { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--line); }
   .mbody { padding: 14px; }
-  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; }
   label { display: block; font-size: 11px; color: var(--mut); margin-bottom: 4px; }
   input, select { width: 100%; background: var(--bg); border: 1px solid var(--line); color: var(--txt); padding: 7px 9px; border-radius: 7px; font-size: 12px; }
   .footer-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 9px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; font-size: 11px; color: var(--mut); }
   .banner { padding: 9px 12px; border-radius: 9px; font-size: 12px; margin-bottom: 10px; background: var(--a2); color: var(--a); border: 1px solid rgba(245,158,11,.35); display: none; }
   .banner.on { display: block; }
   .banner.err { background: var(--r2); color: var(--r); border-color: rgba(239,68,68,.35); }
-
-  @keyframes pulseGreen { 0%,100%{box-shadow:0 0 0 1px rgba(16,185,129,.45),0 0 16px rgba(16,185,129,.22)} 50%{box-shadow:0 0 0 2px rgba(16,185,129,.95),0 0 28px rgba(16,185,129,.48)} }
-  @keyframes pulseRed { 0%,100%{box-shadow:0 0 0 1px rgba(239,68,68,.45),0 0 16px rgba(239,68,68,.22)} 50%{box-shadow:0 0 0 2px rgba(239,68,68,.95),0 0 28px rgba(239,68,68,.48)} }
-  @keyframes pulseAmber { 0%,100%{box-shadow:0 0 0 1px rgba(245,158,11,.55)} 50%{box-shadow:0 0 0 2px rgba(245,158,11,.95),0 0 18px rgba(245,158,11,.35)} }
-  .vfx-bull_glow { animation: pulseGreen 1.8s infinite; border-color: var(--g) !important; }
-  .vfx-bull_soft { border-color: rgba(16,185,129,.6) !important; }
-  .vfx-bear_glow { animation: pulseRed 1.8s infinite; border-color: var(--r) !important; }
-  .vfx-bear_soft { border-color: rgba(239,68,68,.6) !important; }
-  .vfx-warn { animation: pulseAmber 2s infinite; border-color: var(--a) !important; }
-  .grid2 { display: grid; grid-template-columns: 1.15fr 1fr; gap: 12px; margin-bottom: 12px; }
-  @media (max-width: 1100px) { .grid2 { grid-template-columns: 1fr; } }
-  .chip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 7px; }
-  .mchip { background: var(--card2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; font-size: 11px; }
-  .mchip .mn { color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .mchip .mv { font-weight: 700; font-size: 13px; margin-top: 2px; }
-  .alert-item { padding: 7px 10px; border-radius: 8px; margin-bottom: 6px; font-size: 11.5px; background: var(--card2); border-left: 3px solid var(--a); }
-  .alert-item.BEARISH { border-left-color: var(--r); }
-  .alert-item.BULLISH { border-left-color: var(--g); }
 </style>
 </head>
 <body>
@@ -126,7 +158,7 @@
       </div>
       <select id="olExpiry" style="width:auto;padding:5px 8px" onchange="refresh(true)"></select>
       <button class="btn" id="btnAutoBuy" onclick="toggleAutoBuy()">Auto-Buy: OFF</button>
-      <a class="btn" href="http://20.244.48.250:8860" target="_blank" rel="noopener" style="text-decoration:none">📈 MWS Charts</a>
+      <a class="btn" href="http://20.244.48.250:8860" target="_blank" rel="noopener">📈 MWS Charts</a>
       <button class="btn" onclick="openSettings()">⚙ Settings</button>
       <button class="btn" onclick="refresh(true)">↻</button>
     </div>
@@ -134,14 +166,37 @@
 
   <div class="banner" id="olBanner"></div>
 
+  <!-- KPI Strip with VFX India VIX & PCR Hover Notes -->
   <div class="kpi-strip">
     <div class="kpi"><div class="lbl" id="kSpotLbl">NIFTY Spot</div><div class="val" id="kSpot">—</div><div class="sub" id="kSpotChg">—</div></div>
-    <div class="kpi"><div class="lbl">India VIX</div><div class="val" id="kVix">—</div><div class="sub" id="kVixChg">—</div></div>
-    <div class="kpi"><div class="lbl">PCR (OI)</div><div class="val" id="kPcr">—</div><div class="sub" id="kPcrChg">—</div></div>
+
+    <div class="kpi has-tip" id="kpiVix" onclick="this.classList.toggle('tip-open')">
+      <div class="lbl"><span>India VIX</span><span style="font-size:10px">ⓘ</span></div>
+      <div class="val" id="kVix">—</div>
+      <div class="sub" id="kVixChg">—</div>
+      <span class="zone-tag" id="kVixZone">—</span>
+      <div class="tip-box" id="tipVix">Hover/tap for India VIX volatility regime note.</div>
+    </div>
+
+    <div class="kpi has-tip" id="kpiPcr" onclick="this.classList.toggle('tip-open')">
+      <div class="lbl"><span>PCR (OI)</span><span style="font-size:10px">ⓘ</span></div>
+      <div class="val" id="kPcr">—</div>
+      <div class="sub" id="kPcrChg">—</div>
+      <span class="zone-tag" id="kPcrZone">—</span>
+      <div class="tip-box" id="tipPcr">Hover/tap for PCR positioning note.</div>
+    </div>
+
     <div class="kpi"><div class="lbl">Max Pain</div><div class="val" id="kMaxPain">—</div><div class="sub" id="kResSup">—</div></div>
     <div class="kpi"><div class="lbl">Net GEX</div><div class="val" id="kGex">—</div><div class="sub" id="kFlip">—</div></div>
     <div class="kpi"><div class="lbl">Paper Fund (₹5L)</div><div class="val" id="kCap">₹5,00,000</div><div class="sub" id="kPnl">Today: ₹0</div></div>
     <div class="kpi" style="display:flex;align-items:center;justify-content:center"><span class="pill" id="kVerdict" style="font-size:12px;text-align:center">WAITING…</span></div>
+  </div>
+
+  <!-- Combined VIX × PCR Matrix VFX Highlight Banner -->
+  <div class="regime-banner" id="vixPcrBanner">
+    <span class="pill" id="vpTag">VIX × PCR REGIME</span>
+    <span class="r-title" id="vpTitle">Evaluating VIX &amp; PCR combination…</span>
+    <span class="r-desc" id="vpDesc">—</span>
   </div>
 
   <div class="grid3">
@@ -179,17 +234,22 @@
       </div>
     </div>
 
-    <!-- Right: Best Strike + AI Co-Pilot + Paper Trade -->
-    <div class="card" data-card="strike">
-      <div class="chead" onclick="toggleCard('strike')"><h3>Best Strike, AI Co-Pilot &amp; Paper Trade</h3><span class="chev">▼</span></div>
+    <!-- Right: Upgraded Smart Best Strike, AI Co-Pilot & Paper Trade -->
+    <div class="card" data-card="strike" id="olStrikeCard">
+      <div class="chead" onclick="toggleCard('strike')">
+        <h3>Best Strike, AI Co-Pilot &amp; Paper Trade</h3>
+        <div style="display:flex;gap:6px;align-items:center"><span class="pill" id="bsDirPill">—</span><span class="chev">▼</span></div>
+      </div>
       <div class="cbody">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div id="bsReversalWarn" class="banner" style="margin-bottom:8px"></div>
+        <div class="bs-hero" id="bsHero">
           <div>
+            <div style="font-size:10px;color:var(--mut);text-transform:uppercase;letter-spacing:.5px">Live Auto-Adapted Strike (15s)</div>
             <div style="font-size:22px;font-weight:800" id="bsTitle">—</div>
             <div style="font-size:11px;color:var(--mut)" id="bsSpread">Bid/Ask: —</div>
           </div>
           <div style="text-align:right">
-            <div style="font-size:20px;font-weight:800" id="bsLtp">—</div>
+            <div style="font-size:21px;font-weight:800" id="bsLtp">—</div>
             <div style="font-size:11px;color:var(--mut)" id="bsTheta">Theta: —</div>
           </div>
         </div>
@@ -201,11 +261,14 @@
           <div class="kv"><span>Risk : Reward (T2)</span><b id="bsRr">—</b></div>
         </div>
         <div class="box" style="border-color:rgba(56,189,248,.35)">
-          <div style="font-weight:700;color:var(--b);margin-bottom:4px">AI Co-Pilot Insight</div>
+          <div style="font-weight:700;color:var(--b);margin-bottom:4px">🤖 AI Co-Pilot Insight</div>
           <div id="olInsight" style="font-size:11.5px;line-height:1.45;color:var(--txt)">—</div>
         </div>
-        <div style="display:flex;gap:8px;margin-top:10px;align-items:center">
-          <button class="btn pri" style="flex:1" onclick="buyBestStrike()">Buy 1 Lot (Paper)</button>
+        <div style="display:flex;gap:7px;margin-top:10px;align-items:center">
+          <select id="bsLots" style="width:74px;padding:6px">
+            <option value="1">1 Lot</option><option value="2">2 Lots</option><option value="3">3 Lots</option>
+          </select>
+          <button class="btn pri" style="flex:1;justify-content:center" onclick="buyBestStrike()">Buy Paper</button>
           <button class="btn" onclick="openBestChart()">Chart</button>
         </div>
         <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-top:8px">
@@ -217,47 +280,80 @@
     </div>
   </div>
 
-  <!-- Smart OI Traps (Big Intuition Highlights) -->
+  <!-- Smart OI Traps -->
   <div class="card" data-card="traps" id="olTrapsCard">
     <div class="chead" onclick="toggleCard('traps')"><h3>⚡ Smart OI Institutional Traps &amp; Big-OI Spikes</h3><span class="pill" id="olTrapCnt">0 Alerts</span></div>
-    <div class="cbody" id="olTrapsBody"><span style="color:var(--mut);font-size:12px">Scanning option chain for trapped writers &amp; unusual OI spikes…</span></div>
+    <div class="cbody" id="olTrapsBody"><span style="color:var(--mut);font-size:12px">Scanning option chain…</span></div>
   </div>
 
-  <!-- NIFTY Top 10 Heavyweights (VFX Watch) + Global Macro / DXY / Crude -->
+  <!-- NIFTY Top 10 Heavyweights + Global Macro / FII-DII -->
   <div class="grid2">
-    <div class="card" data-card="top10" id="olTop10Card">
+    <div class="card" data-card="top10" id="olTop10Card" style="position:relative">
       <div class="chead" onclick="toggleCard('top10')">
-        <h3>NIFTY Top 10 Heavyweights (54.66% wt) — Watch Only</h3>
-        <div style="display:flex;gap:6px;align-items:center"><span class="pill" id="t10Sig">—</span><span class="chev">▼</span></div>
+        <h3>NIFTY Top 10 Heavyweights (54.66% wt)</h3>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap" onclick="event.stopPropagation()">
+          <span class="pill" id="t10Sig">—</span>
+          <button class="btn sm" onclick="openAddStock()">+ Add Stock</button>
+          <button class="btn sm" onclick="$('colMenu').classList.toggle('on')">⚙ Columns</button>
+          <span class="chev" onclick="toggleCard('top10')">▼</span>
+        </div>
+      </div>
+      <div class="col-menu" id="colMenu">
+        <div style="font-weight:700;margin-bottom:6px;font-size:11.5px">Show / Hide Columns</div>
+        <label><input type="checkbox" id="cPdh" checked onchange="renderTop10()"> Prev Day H / L (PDH/PDL)</label>
+        <label><input type="checkbox" id="cOpen" onchange="renderTop10()"> Today Open</label>
+        <label><input type="checkbox" id="cHl" onchange="renderTop10()"> Day High / Low</label>
+        <label><input type="checkbox" id="cRvol" checked onchange="renderTop10()"> RVOL (Volume)</label>
+        <label><input type="checkbox" id="cPts" checked onchange="renderTop10()"> Est. NIFTY Pts</label>
+        <button class="btn sm" style="width:100%;justify-content:center;margin-top:4px" onclick="$('colMenu').classList.remove('on')">Done</button>
       </div>
       <div class="cbody">
         <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:11.5px;margin-bottom:8px;color:var(--mut)">
           <span id="t10Counts">Green: — | Red: —</span>
-          <span id="t10Pts">Weighted Move: — | Est. Pts: —</span>
+          <span id="t10Pts">Weighted: — | Est. Pts: —</span>
         </div>
         <div id="t10DivWarn" class="banner" style="margin-bottom:8px"></div>
         <div class="tbl-wrap">
-          <table>
-            <thead><tr><th style="text-align:left">Stock</th><th>Wt%</th><th>LTP</th><th>Chg%</th><th>RVOL</th><th>Est. Pts</th></tr></thead>
-            <tbody id="t10Body"><tr><td colspan="6" style="text-align:center;color:var(--mut)">Loading Top 10…</td></tr></tbody>
+          <table id="t10Table">
+            <thead id="t10Head"></thead>
+            <tbody id="t10Body"><tr><td colspan="8" style="text-align:center;color:var(--mut)">Loading Top 10…</td></tr></tbody>
           </table>
         </div>
-        <div style="font-size:10px;color:var(--mut);margin-top:6px">Weights: NSE Indices NIFTY 50 Factsheet (Nov 30, 2026) · Watch-only confluence signal, not standalone trade confirmation.</div>
+        <div style="font-size:10px;color:var(--mut);margin-top:6px">Click stock name → open in MWS Charts · Hover/tap 📰 → live stock news · Official weights: NSE Factsheet Nov 2026.</div>
       </div>
     </div>
 
     <div class="card" data-card="macro" id="olMacroCard">
       <div class="chead" onclick="toggleCard('macro')">
-        <h3>Global Markets, DXY &amp; Crude Macro Radar</h3>
-        <div style="display:flex;gap:6px;align-items:center"><span class="pill" id="macMood">—</span><span class="chev">▼</span></div>
+        <h3>Global Markets, DXY, Crude &amp; FII/DII</h3>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap" onclick="event.stopPropagation()">
+          <button class="pill clickable" id="macMood" onclick="cycleMacroFilter()" title="Click to filter Global boxes">—</button>
+          <button class="btn sm" onclick="openAddGlobal()">+ Add Index</button>
+          <span class="chev" onclick="toggleCard('macro')">▼</span>
+        </div>
       </div>
       <div class="cbody">
-        <div style="font-size:11px;color:var(--mut);margin-bottom:5px;font-weight:600">GLOBAL INDICES</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px">
+          <span style="font-size:11px;color:var(--mut);font-weight:600">GLOBAL INDICES <span id="macFilterLbl" style="color:var(--b)"></span></span>
+          <span style="font-size:10px;color:var(--mut)">Hover/tap 📰 for news · Green/Red border = Above PDH / Below PDL</span>
+        </div>
         <div class="chip-grid" id="macGlobal"></div>
+
         <div style="font-size:11px;color:var(--mut);margin:10px 0 5px;font-weight:600">DXY · CRUDE · YIELD · INR · METALS</div>
         <div class="chip-grid" id="macInd"></div>
-        <div style="font-size:11px;color:var(--mut);margin:10px 0 5px;font-weight:600">INTERMARKET IMPACT ALERTS (vs Prev Day)</div>
+
+        <!-- FII / DII Cash Flow Box -->
+        <div class="box" id="fiiBox" style="margin-top:10px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px">
+            <b>FII / DII Cash Flow (₹ Cr)</b>
+            <span id="fiiDate" style="font-size:10.5px;color:var(--mut)">—</span>
+          </div>
+          <div id="fiiContent" style="font-size:11.5px;color:var(--mut)">Loading FII/DII…</div>
+        </div>
+
+        <div style="font-size:11px;color:var(--mut);margin:10px 0 5px;font-weight:600">INTERMARKET IMPACT ALERTS &amp; LIVE MACRO NEWS</div>
         <div id="macAlerts"></div>
+        <div id="macNews" style="margin-top:6px"></div>
         <div id="macGiftNote" style="font-size:10px;color:var(--mut);margin-top:6px"></div>
       </div>
     </div>
@@ -280,12 +376,12 @@
     </div>
   </div>
 
-  <!-- Paper Trade Journal & Honest Backtest Stats -->
+  <!-- Paper Trade Journal -->
   <div class="card" data-card="journal">
     <div class="chead" onclick="toggleCard('journal')">
       <h3>Paper Trade Journal &amp; Verified Accuracy (Angel One Real Charges)</h3>
       <div style="display:flex;gap:8px;align-items:center">
-        <button class="btn" onclick="event.stopPropagation();window.location='/api/opt/export.csv'">CSV Export</button>
+        <button class="btn sm" onclick="event.stopPropagation();window.location='/api/opt/export.csv'">CSV Export</button>
         <span class="chev">▼</span>
       </div>
     </div>
@@ -327,13 +423,65 @@
   </div>
 </div>
 
-<!-- Chart Modal (1-Click Strike Chart) -->
+<!-- Floating News Popover -->
+<div id="newsPop" onmouseleave="hideNewsPop()">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px">
+    <b id="npTitle" style="font-size:12px;color:var(--b)">Live News</b>
+    <button class="btn sm" onclick="hideNewsPop()">✕</button>
+  </div>
+  <div id="npBody" style="font-size:11.5px;color:var(--mut)">Loading headlines…</div>
+</div>
+
+<!-- Chart Modal -->
 <div class="modal-bg" id="chartModal" onclick="if(event.target===this)closeModal('chartModal')">
   <div class="modal">
     <div class="mhead"><b id="cmTitle">Strike Chart</b><button class="btn" onclick="closeModal('chartModal')">✕</button></div>
     <div class="mbody">
       <canvas id="cmCanvas" width="740" height="320" style="width:100%;height:auto;background:#0e141c;border-radius:8px"></canvas>
       <div id="cmNote" style="font-size:11px;color:var(--mut);margin-top:8px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Custom Stock Modal -->
+<div class="modal-bg" id="addStockModal" onclick="if(event.target===this)closeModal('addStockModal')">
+  <div class="modal" style="max-width:420px">
+    <div class="mhead"><b>Add Stock to Watch Table</b><button class="btn sm" onclick="closeModal('addStockModal')">✕</button></div>
+    <div class="mbody">
+      <label>NSE Symbol (e.g. TCS, BAJFINANCE, ITC, ASIANPAINT, HINDALCO)</label>
+      <input id="inAddStock" type="text" placeholder="Type NSE symbol…" onkeydown="if(event.key==='Enter')confirmAddStock()">
+      <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px">
+        <button class="btn sm" onclick="$('inAddStock').value='TCS'">TCS</button>
+        <button class="btn sm" onclick="$('inAddStock').value='BAJFINANCE'">BAJFINANCE</button>
+        <button class="btn sm" onclick="$('inAddStock').value='ASIANPAINT'">ASIANPAINT</button>
+        <button class="btn sm" onclick="$('inAddStock').value='HINDALCO'">HINDALCO</button>
+        <button class="btn sm" onclick="$('inAddStock').value='ONGC'">ONGC</button>
+        <button class="btn sm" onclick="$('inAddStock').value='ITC'">ITC</button>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
+        <button class="btn" onclick="closeModal('addStockModal')">Cancel</button>
+        <button class="btn pri" onclick="confirmAddStock()">Add Stock</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Custom Global Index Modal -->
+<div class="modal-bg" id="addGlobalModal" onclick="if(event.target===this)closeModal('addGlobalModal')">
+  <div class="modal" style="max-width:480px">
+    <div class="mhead"><b>Search &amp; Add Global Index / Commodity</b><button class="btn sm" onclick="closeModal('addGlobalModal')">✕</button></div>
+    <div class="mbody">
+      <label>Quick Search Presets</label>
+      <input id="inGlobalSearch" type="text" placeholder="Search Dow, Hang Seng, WTI, Silver, Bitcoin…" oninput="filterGlobalPresets()">
+      <div id="globalPresetList" style="display:flex;flex-wrap:wrap;gap:6px;margin:9px 0 12px"></div>
+      <div class="form-grid">
+        <div><label>Yahoo Ticker Symbol</label><input id="inGlobalSym" type="text" placeholder="e.g. ^DJI or CL=F"></div>
+        <div><label>Display Label</label><input id="inGlobalLbl" type="text" placeholder="e.g. Dow Jones (USA)"></div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
+        <button class="btn" onclick="closeModal('addGlobalModal')">Cancel</button>
+        <button class="btn pri" onclick="confirmAddGlobal()">Add to Radar</button>
+      </div>
     </div>
   </div>
 </div>
@@ -369,15 +517,57 @@
 let CUR_IDX = "NIFTY";
 let LAST = null;
 let REPLAY_FRAMES = [];
+let MACRO_FILTER = "ALL"; // ALL | GREEN | RED | BREAKOUT
+const NEWS_MEMO = {};
+
+const GLOBAL_PRESETS = [
+  {sym:"^DJI", label:"Dow Jones (USA)"},
+  {sym:"^RUT", label:"Russell 2000 (USA)"},
+  {sym:"^HSI", label:"Hang Seng (HK)"},
+  {sym:"000001.SS", label:"Shanghai (China)"},
+  {sym:"^FCHI", label:"CAC 40 (France)"},
+  {sym:"^AXJO", label:"ASX 200 (Australia)"},
+  {sym:"CL=F", label:"WTI Crude Oil"},
+  {sym:"SI=F", label:"Silver (COMEX)"},
+  {sym:"NG=F", label:"Natural Gas"},
+  {sym:"BTC-USD", label:"Bitcoin (USD)"},
+  {sym:"EURUSD=X", label:"EUR / USD"},
+  {sym:"JPY=X", label:"USD / JPY"},
+];
 
 const $ = id => document.getElementById(id);
 const fmt = (n, d=2) => (n == null || isNaN(n)) ? "—" : Number(n).toLocaleString("en-IN", {minimumFractionDigits: d, maximumFractionDigits: d});
 const fmtInt = n => (n == null || isNaN(n)) ? "—" : Number(n).toLocaleString("en-IN", {maximumFractionDigits: 0});
 
+function getVixInfo(v) {
+  if (v < 10) return {zone:"Extremely Low", cls:"vfx-cyan", col:"cy", note:"Extremely Low Volatility (<10): Very calm or sideways market with cheap option premiums and smaller daily price swings."};
+  if (v < 13) return {zone:"Low / Calm", cls:"vfx-cyan", col:"cy", note:"Low / Calm Volatility (10–13): Stable market conditions with low fear and fewer sudden gap-ups or gap-downs."};
+  if (v <= 17) return {zone:"Normal / Balanced", cls:"vfx-green", col:"up", note:"Normal Volatility (13–17): Healthy, balanced market movement suitable for both option buyers and sellers."};
+  if (v <= 25) return {zone:"Moderate / Rising", cls:"vfx-amber", col:"am", note:"Moderate to Rising Volatility (17–25): Increasing caution or nervousness, often seen ahead of major events like earnings, budgets, or elections."};
+  return {zone:"High Fear / Stress", cls:"vfx-red", col:"dn", note:"High Volatility / Fear (>25): Heavy market stress with sharp intraday swings and higher risk of sudden reversals."};
+}
+
+function getPcrInfo(p) {
+  if (p < 0.60) return {zone:"Extreme Oversold", cls:"vfx-amber", col:"am", note:"Extreme Oversold (<0.60): Call writing is heavily outweighing Put writing; deeply oversold with a high chance of a short-covering bounce."};
+  if (p < 0.80) return {zone:"Bearish / Oversold", cls:"vfx-red", col:"dn", note:"Bearish / Mildly Oversold (0.60–0.80): Bears are in control, though downward momentum may slow down near support levels."};
+  if (p <= 1.20) return {zone:"Neutral / Balanced", cls:"vfx-cyan", col:"cy", note:"Neutral / Balanced (0.80–1.20): Healthy equilibrium between buyers and sellers; tends to follow ongoing trend or stay range-bound."};
+  if (p <= 1.50) return {zone:"Bullish / Overbought", cls:"vfx-green", col:"up", note:"Bullish / Mildly Overbought (1.20–1.50): Strong Put writing indicates solid support underneath, though upside rallies may start facing resistance."};
+  return {zone:"Extreme Overbought", cls:"vfx-red", col:"dn", note:"Extreme Overbought (>1.50): Heavy Put writing shows excessive optimism; overbought and vulnerable to a sharp pullback or profit booking."};
+}
+
+function getVixPcrCombo(v, p) {
+  if (v < 13 && p >= 0.80 && p <= 1.20) return {tag:"CALM · SELLER ZONE", cls:"vfx-cyan", pcls:"b", title:"Low VIX (<13) + Neutral PCR (0.80–1.20)", desc:"Calm, sideways, or slow trending market — ideal for option sellers (Iron Condors, Strangles) and disciplined range trading."};
+  if (v < 13 && p > 1.45) return {tag:"COMPLACENCY · DIP RISK", cls:"vfx-amber", pcls:"a", title:"Low VIX (<13) + High PCR (>1.45)", desc:"Extreme complacency and overbought market — high risk of a sudden profit-booking dip; avoid aggressive fresh long positions at the top."};
+  if (v < 13 && p < 0.65) return {tag:"GRIND DOWN · BOUNCE WATCH", cls:"vfx-amber", pcls:"a", title:"Low VIX (<13) + Low PCR (<0.65)", desc:"Slow grind down with heavy call writing — watch for a short-covering bounce near major support levels."};
+  if (v >= 13 && v <= 17 && p >= 1.10 && p <= 1.35) return {tag:"HEALTHY BULLISH TREND", cls:"vfx-green", pcls:"g", title:"Normal VIX (13–17) + Rising PCR (1.10–1.35)", desc:"Healthy bullish momentum with strong put-writer support — favorable for trend-following long trades or bull put spreads."};
+  if (v > 17 && p < 0.65) return {tag:"PANIC · RELIEF RALLY WATCH", cls:"vfx-red", pcls:"r", title:"High VIX (>17) + Low PCR (<0.65)", desc:"Heavy panic selling and extreme oversold conditions — often marks a capitulation bottom or sharp relief rally; avoid chasing shorts late."};
+  if (v > 17 && p > 1.40) return {tag:"HIGH VOL · STRETCHED", cls:"vfx-red", pcls:"r", title:"High VIX (>17) + High PCR (>1.40)", desc:"High volatility paired with aggressive put writing — market is stretched with wide swings; use defined-risk spreads and smaller position sizes."};
+  return {tag:"TRANSITION REGIME", cls:"", pcls:"", title:`VIX ${fmt(v,2)} + PCR ${fmt(p,2)}`, desc:"Intermediate volatility/positioning zone — rely on Confluence Score, GEX Flip & OI Traps before taking scalps."};
+}
+
 function initCollapse() {
   document.querySelectorAll(".card[data-card]").forEach(el => {
-    const k = "ol_col_" + el.dataset.card;
-    const saved = localStorage.getItem(k);
+    const saved = localStorage.getItem("ol_col_" + el.dataset.card);
     if (saved === "1") el.classList.add("collapsed");
     if (saved === "0") el.classList.remove("collapsed");
   });
@@ -398,6 +588,13 @@ function setIndex(idx) {
 }
 function closeModal(id) { $(id).classList.remove("on"); }
 
+function showBanner(msg, isErr=false) {
+  const b = $("olBanner");
+  if (!msg) { b.className = "banner"; return; }
+  b.textContent = msg;
+  b.className = "banner on" + (isErr ? " err" : "");
+}
+
 async function refresh(force=false) {
   try {
     const exp = $("olExpiry").value || "";
@@ -411,32 +608,21 @@ async function refresh(force=false) {
   }
 }
 
-function showBanner(msg, isErr=false) {
-  const b = $("olBanner");
-  if (!msg) { b.className = "banner"; return; }
-  b.textContent = msg;
-  b.className = "banner on" + (isErr ? " err" : "");
-}
-
 function render(d) {
   const m = d.market || {};
   const a = d.account || {};
-  const s = d.settings || {};
   const bt = d.backtest || {};
 
-  // Auto-buy pill
   const ab = $("btnAutoBuy");
   ab.textContent = `Auto-Buy: ${a.auto_buy ? "ON" : "OFF"}`;
   ab.className = "btn " + (a.auto_buy ? "pri" : "");
 
-  // Account KPIs
   $("kCap").textContent = "₹" + fmtInt(a.available_capital);
   $("kPnl").innerHTML = `Today: <span class="${(a.today_net_pnl||0)>=0?'up':'dn'}">₹${fmt(a.today_net_pnl||0)}</span>`;
   $("ptLimit").textContent = `Limit: ${a.trades_today||0}/${a.max_trades_per_day||4}`;
   $("ptCool").textContent = (a.cooldown_secs_left||0) > 0 ? `Cooldown: ${Math.ceil(a.cooldown_secs_left/60)}m` : "Cooldown: OK";
   $("ptCharges").textContent = `Charges: ₹${fmt(a.total_charges_paid||0)}`;
 
-  // Backtest KPIs
   $("btN").textContent = bt.sample_size || 0;
   $("btWr").textContent = bt.win_rate_pct != null ? bt.win_rate_pct + "%" : "—";
   $("btPf").textContent = bt.profit_factor != null ? bt.profit_factor : "—";
@@ -444,13 +630,11 @@ function render(d) {
   $("btExp").textContent = bt.expectancy_per_trade != null ? "₹" + fmt(bt.expectancy_per_trade) : "—";
   $("btSnaps").textContent = bt.snapshots_logged || 0;
 
-  // Trades table
   const tb = $("olTradesBody");
   const trs = d.trades || [];
-  if (!trs.length) {
-    tb.innerHTML = '<tr><td colspan="11" style="text-align:center;color:var(--mut);padding:12px">No paper trades yet. Click "Buy 1 Lot (Paper)" or enable Auto-Buy during market hours.</td></tr>';
-  } else {
-    tb.innerHTML = trs.map(t => `<tr>
+  tb.innerHTML = !trs.length
+    ? '<tr><td colspan="11" style="text-align:center;color:var(--mut);padding:12px">No paper trades yet.</td></tr>'
+    : trs.map(t => `<tr>
       <td style="text-align:left">${t.day} ${t.entry_time}</td>
       <td style="text-align:left;font-weight:700">${t.symbol}</td>
       <td>${t.source}</td><td>${t.qty}</td>
@@ -459,9 +643,11 @@ function render(d) {
       <td class="${(t.gross_pnl||0)>=0?'up':'dn'}">₹${fmt(t.gross_pnl||0)}</td>
       <td>₹${fmt(t.total_charges||0)}</td>
       <td class="${(t.net_pnl||0)>=0?'up':'dn'}"><b>₹${fmt(t.net_pnl||0)}</b></td>
-      <td>${t.status === "OPEN" ? `<button class="btn dan" style="padding:3px 8px" onclick="exitTrade(${t.id})">Exit</button>` : (t.exit_reason || "CLOSED")}</td>
+      <td>${t.status === "OPEN" ? `<button class="btn dan sm" onclick="exitTrade(${t.id})">Exit</button>` : (t.exit_reason || "CLOSED")}</td>
     </tr>`).join("");
-  }
+
+  renderTop10();
+  renderMacro();
 
   if (m.status !== "ok") {
     $("olDot").className = "dot err";
@@ -475,21 +661,44 @@ function render(d) {
   $("olSrc").textContent = m.live ? "Angel One LIVE" : "Market Closed · Last Quote";
   $("olExpBadge").style.display = m.is_expiry_day ? "inline-block" : "none";
 
-  // Populate expiries
   const sel = $("olExpiry");
   if (!sel.options.length && (m.expiries || []).length) {
     sel.innerHTML = m.expiries.map(e => `<option value="${e}" ${e===m.expiry?"selected":""}>${e}</option>`).join("");
   }
 
-  // Market KPIs
   $("kSpotLbl").textContent = `${m.index} Spot`;
   $("kSpot").textContent = fmt(m.spot);
   $("kSpotChg").innerHTML = `<span class="${m.spot_chg>=0?'up':'dn'}">${m.spot_chg>=0?'+':''}${fmt(m.spot_chg)} (${m.spot_chg_pct}%)</span>`;
-  $("kVix").textContent = fmt(m.vix);
+
+  // VIX VFX + Tooltip
+  const vixVal = Number(m.vix || 0);
+  const vi = getVixInfo(vixVal);
+  $("kpiVix").className = "kpi has-tip " + vi.cls;
+  $("kVix").textContent = fmt(vixVal);
   $("kVixChg").textContent = `${m.vix_chg_pct>=0?'+':''}${fmt(m.vix_chg_pct)}%`;
+  $("kVixZone").className = "zone-tag " + vi.col;
+  $("kVixZone").textContent = vi.zone;
+  $("tipVix").innerHTML = `<b class="${vi.col}">India VIX: ${fmt(vixVal)} (${vi.zone})</b><br><br>${vi.note}`;
+
+  // PCR VFX + Tooltip
   const met = m.metrics || {};
-  $("kPcr").textContent = fmt(met.pcr_oi);
+  const pcrVal = Number(met.pcr_oi || 0);
+  const pi = getPcrInfo(pcrVal);
+  $("kpiPcr").className = "kpi has-tip " + pi.cls;
+  $("kPcr").textContent = fmt(pcrVal);
   $("kPcrChg").textContent = `OI Chg PCR: ${fmt(met.pcr_chg)}`;
+  $("kPcrZone").className = "zone-tag " + pi.col;
+  $("kPcrZone").textContent = pi.zone;
+  $("tipPcr").innerHTML = `<b class="${pi.col}">PCR (OI): ${fmt(pcrVal)} (${pi.zone})</b><br><br>${pi.note}`;
+
+  // Combined VIX x PCR Banner
+  const vp = getVixPcrCombo(vixVal, pcrVal);
+  $("vixPcrBanner").className = "regime-banner " + vp.cls;
+  $("vpTag").className = "pill " + vp.pcls;
+  $("vpTag").textContent = vp.tag;
+  $("vpTitle").textContent = vp.title;
+  $("vpDesc").textContent = vp.desc;
+
   $("kMaxPain").textContent = fmtInt(met.max_pain);
   $("kResSup").textContent = `R ${fmtInt(met.resistance_strike)} / S ${fmtInt(met.support_strike)}`;
   $("kGex").innerHTML = `<span class="${met.net_gex_cr>=0?'up':'dn'}">${met.net_gex_cr>=0?'+':''}${fmt(met.net_gex_cr)} Cr</span>`;
@@ -500,11 +709,9 @@ function render(d) {
   v.textContent = cf.verdict || "WAITING";
   v.className = "pill " + (cf.verdict_code === "CE" ? "g" : cf.verdict_code === "PE" ? "r" : "a");
 
-  // Gauge
   const sc = Number(cf.score || 0);
   const arc = $("olGaugeArc");
-  const off = 242 * (1 - sc / 100);
-  arc.setAttribute("stroke-dashoffset", off.toFixed(1));
+  arc.setAttribute("stroke-dashoffset", (242 * (1 - sc / 100)).toFixed(1));
   arc.setAttribute("stroke", cf.verdict_code === "CE" ? "#10b981" : cf.verdict_code === "PE" ? "#ef4444" : "#f59e0b");
   $("olScoreTxt").textContent = Math.round(sc);
 
@@ -523,8 +730,22 @@ function render(d) {
     ...(cf.warnings||[]).map(x => `<div class="am">• ${x}</div>`),
   ].join("");
 
-  // Best Strike
+  // Smart Best Strike Card + Live Reversal Alert
   const bs = m.best_strike;
+  const dp = $("bsDirPill");
+  dp.textContent = cf.direction === "CE" ? "BIAS: CALL (CE)" : "BIAS: PUT (PE)";
+  dp.className = "pill " + (cf.direction === "CE" ? "g" : "r");
+  $("bsHero").className = "bs-hero" + (cf.direction === "PE" ? " pe" : "");
+
+  const openOpposite = trs.find(t => t.status === "OPEN" && t.index_name === m.index && t.opt_type !== cf.direction);
+  const rw = $("bsReversalWarn");
+  if (openOpposite) {
+    rw.textContent = `⚠ Direction Shift Alert: You have an OPEN ${openOpposite.opt_type} trade, but live confluence flipped to ${cf.direction}! Review SL/Exit.`;
+    rw.className = "banner on err";
+  } else {
+    rw.className = "banner";
+  }
+
   if (bs) {
     $("bsTitle").textContent = `${fmtInt(bs.strike)} ${bs.opt_type}`;
     $("bsLtp").textContent = `₹${fmt(bs.ltp)}`;
@@ -553,6 +774,14 @@ function render(d) {
     </div>`;
   }).join("");
 
+  // Smart OI Traps
+  const traps = m.oi_traps || [];
+  $("olTrapCnt").textContent = traps.length + (traps.length === 1 ? " Alert" : " Alerts");
+  $("olTrapCnt").className = "pill " + (traps.some(x => x.severity === "HIGH") ? "r" : traps.length ? "a" : "");
+  $("olTrapsBody").innerHTML = traps.length
+    ? traps.map(t => `<div class="alert-item ${t.bias}"><b>${t.title}</b> <span class="pill ${t.severity==='HIGH'?'r':'a'}" style="margin-left:6px">${t.severity}</span><div style="color:var(--mut);margin-top:2px">${t.detail}</div></div>`).join("")
+    : '<span style="color:var(--mut);font-size:12px">No trapped writers or unusual OI spikes detected right now.</span>';
+
   // Option Chain Table
   $("olChainBody").innerHTML = rows.map(r => {
     const c = r.ce || {}, p = r.pe || {};
@@ -567,19 +796,14 @@ function render(d) {
     </tr>`;
   }).join("");
 
+  $("olFooterL").textContent = `SQLite Logger: ${m.live?"Recording 1m":"Idle"} · DB ${m.db_size_mb||0} MB · Updated ${m.time_ist||"—"}`;
+}
 
-  // Smart OI Traps
-  const traps = m.oi_traps || [];
-  $("olTrapCnt").textContent = traps.length + (traps.length === 1 ? " Alert" : " Alerts");
-  $("olTrapCnt").className = "pill " + (traps.some(x => x.severity === "HIGH") ? "r" : traps.length ? "a" : "");
-  $("olTrapsBody").innerHTML = traps.length
-    ? traps.map(t => `<div class="alert-item ${t.bias}"><b>${t.title}</b> <span class="pill ${t.severity==='HIGH'?'r':'a'}" style="margin-left:6px">${t.severity}</span><div style="color:var(--mut);margin-top:2px">${t.detail}</div></div>`).join("")
-    : '<span style="color:var(--mut);font-size:12px">No trapped writers or unusual OI spikes detected right now.</span>';
-
-  // NIFTY Top 10 Heavyweights (with VFX highlight)
-  const t10 = d.top10 || {};
-  const t10Card = $("olTop10Card");
-  t10Card.className = "card" + (t10Card.classList.contains("collapsed") ? " collapsed" : "") + (t10.vfx && t10.vfx !== "neutral" ? " vfx-" + t10.vfx : "");
+function renderTop10() {
+  if (!LAST) return;
+  const t10 = LAST.top10 || {};
+  const card = $("olTop10Card");
+  card.className = "card" + (card.classList.contains("collapsed") ? " collapsed" : "") + (t10.vfx && t10.vfx !== "neutral" ? " vfx-" + t10.vfx : "");
   const ts = $("t10Sig");
   ts.textContent = t10.signal || "—";
   ts.className = "pill " + (String(t10.vfx||"").startsWith("bull") ? "g" : String(t10.vfx||"").startsWith("bear") ? "r" : t10.vfx === "warn" ? "a" : "");
@@ -587,56 +811,201 @@ function render(d) {
   $("t10Pts").innerHTML = `Weighted: <b class="${(t10.weighted_move_pct||0)>=0?'up':'dn'}">${(t10.weighted_move_pct||0)>=0?'+':''}${fmt(t10.weighted_move_pct,3)}%</b> · Est. <b class="${(t10.est_nifty_pts||0)>=0?'up':'dn'}">${(t10.est_nifty_pts||0)>=0?'+':''}${fmt(t10.est_nifty_pts,1)} pts</b>`;
   const dw = $("t10DivWarn");
   if (t10.divergence_warning) { dw.textContent = "⚠ " + t10.divergence_warning; dw.className = "banner on"; } else { dw.className = "banner"; }
-  $("t10Body").innerHTML = (t10.stocks || []).map(x => `<tr>
-    <td style="text-align:left"><b>${x.symbol}</b> <span style="color:var(--mut);font-size:10px">${x.sector}</span></td>
-    <td>${fmt(x.weight,2)}%</td>
-    <td>${x.ok ? "₹"+fmt(x.price,1) : "—"}</td>
-    <td class="${(x.chg_pct||0)>=0?'up':'dn'}"><b>${x.ok ? ((x.chg_pct>=0?'+':'')+fmt(x.chg_pct,2)+'%') : '—'}</b></td>
-    <td class="${(x.rvol||0)>=1.1?'am':''}">${x.ok ? fmt(x.rvol,2)+'×' : '—'}</td>
-    <td class="${(x.contrib_pts||0)>=0?'up':'dn'}">${x.ok ? ((x.contrib_pts>=0?'+':'')+fmt(x.contrib_pts,1)) : '—'}</td>
-  </tr>`).join("");
 
-  // Global Markets & Macro Radar
-  const mc = d.macro || {};
+  const showPdh = $("cPdh").checked, showOpen = $("cOpen").checked, showHl = $("cHl").checked, showRvol = $("cRvol").checked, showPts = $("cPts").checked;
+  $("t10Head").innerHTML = `<tr>
+    <th style="text-align:left">Stock (MWS Chart)</th><th>Wt%</th><th>LTP</th><th>Chg%</th>
+    ${showPdh ? "<th>Prev H / L</th>" : ""}${showOpen ? "<th>Open</th>" : ""}${showHl ? "<th>Day H / L</th>" : ""}
+    ${showRvol ? "<th>RVOL</th>" : ""}${showPts ? "<th>Est. Pts</th>" : ""}
+  </tr>`;
+
+  const allRows = [...(t10.stocks || []), ...(t10.custom_stocks || [])];
+  $("t10Body").innerHTML = allRows.map(x => {
+    const tag = x.pdh_status === "ABOVE_PDH" ? '<span class="up" title="Above Prev Day High">▲</span>' : (x.pdh_status === "BELOW_PDL" ? '<span class="dn" title="Below Prev Day Low">▼</span>' : "");
+    return `<tr>
+      <td style="text-align:left">
+        <a href="http://20.244.48.250:8860/?symbol=NSE:${encodeURIComponent(x.symbol)}" target="_blank" rel="noopener" style="color:var(--txt);text-decoration:none;font-weight:700" class="clk">${x.symbol}</a>
+        <span style="cursor:pointer;margin-left:4px" onmouseenter="showNewsPop(event,'${x.symbol} NSE stock','${x.symbol} News')" onclick="showNewsPop(event,'${x.symbol} NSE stock','${x.symbol} News')">📰</span>
+        ${x.custom ? `<span style="color:var(--r);cursor:pointer;margin-left:4px" onclick="removeCustomStock('${x.symbol}')" title="Remove">×</span>` : `<span style="color:var(--mut);font-size:10px;margin-left:3px">${x.sector}</span>`}
+      </td>
+      <td>${x.custom ? '<span class="pill" style="font-size:9px;padding:1px 5px">Custom</span>' : fmt(x.weight,2)+'%'}</td>
+      <td>${x.ok ? "₹"+fmt(x.price,1)+" "+tag : "—"}</td>
+      <td class="${(x.chg_pct||0)>=0?'up':'dn'}"><b>${x.ok ? ((x.chg_pct>=0?'+':'')+fmt(x.chg_pct,2)+'%') : '—'}</b></td>
+      ${showPdh ? `<td style="font-size:10.5px;color:var(--mut)">${x.ok ? fmt(x.pdh,0)+' / '+fmt(x.pdl,0) : '—'}</td>` : ""}
+      ${showOpen ? `<td>${x.ok ? fmt(x.open,1) : '—'}</td>` : ""}
+      ${showHl ? `<td style="font-size:10.5px;color:var(--mut)">${x.ok ? fmt(x.day_high,0)+' / '+fmt(x.day_low,0) : '—'}</td>` : ""}
+      ${showRvol ? `<td class="${(x.rvol||0)>=1.1?'am':''}">${x.ok ? fmt(x.rvol,2)+'×' : '—'}</td>` : ""}
+      ${showPts ? `<td class="${(x.contrib_pts||0)>=0?'up':'dn'}">${x.custom ? '—' : (x.ok ? ((x.contrib_pts>=0?'+':'')+fmt(x.contrib_pts,1)) : '—')}</td>` : ""}
+    </tr>`;
+  }).join("");
+}
+
+function cycleMacroFilter() {
+  const order = ["ALL", "GREEN", "RED", "BREAKOUT"];
+  MACRO_FILTER = order[(order.indexOf(MACRO_FILTER) + 1) % order.length];
+  renderMacro();
+}
+
+function renderMacro() {
+  if (!LAST) return;
+  const mc = LAST.macro || {};
   const mm = $("macMood");
-  mm.textContent = mc.global_mood || "—";
-  mm.className = "pill " + (mc.global_mood === "RISK-ON" ? "g" : mc.global_mood === "RISK-OFF" ? "r" : "a");
-  const chipHtml = x => `<div class="mchip"><div class="mn">${x.label}</div><div class="mv">${x.ok ? fmt(x.price,2) : 'N/A'}</div><div class="${(x.chg_pct||0)>=0?'up':'dn'}">${x.ok ? ((x.chg_pct>=0?'+':'')+fmt(x.chg_pct,2)+'%') : 'offline'}</div></div>`;
-  $("macGlobal").innerHTML = (mc.global_markets || []).map(chipHtml).join("");
+  mm.textContent = `${mc.global_mood || "—"} (${mc.global_up||0}▲/${mc.global_down||0}▼)`;
+  mm.className = "pill clickable " + (mc.global_mood === "RISK-ON" ? "g" : mc.global_mood === "RISK-OFF" ? "r" : "a");
+  $("macFilterLbl").textContent = MACRO_FILTER === "ALL" ? "" : `· Filter: ${MACRO_FILTER}`;
+
+  const chipHtml = x => {
+    const hlCls = x.hl_status === "ABOVE_PDH" ? " pdh" : (x.hl_status === "BELOW_PDL" ? " pdl" : "");
+    const hlBadge = x.hl_status === "ABOVE_PDH" ? '<span class="up">▲PDH</span>' : (x.hl_status === "BELOW_PDL" ? '<span class="dn">▼PDL</span>' : "");
+    const nq = (x.news_q || x.label).replace(/'/g, "");
+    const nl = x.label.replace(/'/g, "");
+    return `<div class="mchip${hlCls}">
+      <div class="mn">
+        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${x.label}</span>
+        <span>
+          <span style="cursor:pointer" onmouseenter="showNewsPop(event,'${nq}','${nl} News')" onclick="showNewsPop(event,'${nq}','${nl} News')">📰</span>
+          ${x.custom ? `<span style="color:var(--r);cursor:pointer;margin-left:3px" onclick="removeCustomGlobal('${x.sym}')">×</span>` : ""}
+        </span>
+      </div>
+      <div class="mv">${x.ok ? fmt(x.price,2) : 'N/A'} <span style="font-size:11px" class="${(x.chg_pct||0)>=0?'up':'dn'}">${x.ok ? ((x.chg_pct>=0?'+':'')+fmt(x.chg_pct,2)+'%') : ''}</span> ${hlBadge}</div>
+      ${x.ok ? `<div class="ohlc"><span>O:${fmt(x.prev_open,0)}</span><span>H:${fmt(x.prev_high,0)}</span><span>L:${fmt(x.prev_low,0)}</span></div>` : '<div class="ohlc">offline</div>'}
+    </div>`;
+  };
+
+  let gList = mc.global_markets || [];
+  if (MACRO_FILTER === "GREEN") gList = gList.filter(x => x.ok && x.chg_pct > 0);
+  else if (MACRO_FILTER === "RED") gList = gList.filter(x => x.ok && x.chg_pct < 0);
+  else if (MACRO_FILTER === "BREAKOUT") gList = gList.filter(x => x.ok && (x.hl_status === "ABOVE_PDH" || x.hl_status === "BELOW_PDL"));
+  $("macGlobal").innerHTML = gList.length ? gList.map(chipHtml).join("") : '<span style="color:var(--mut);font-size:11.5px">No items match this filter — click the Mood pill again for ALL.</span>';
   $("macInd").innerHTML = (mc.macro_indicators || []).map(chipHtml).join("");
+
+  // FII / DII
+  const fd = mc.fii_dii || {};
+  $("fiiDate").textContent = fd.date || "";
+  if (fd.ok && (fd.fii || fd.dii)) {
+    const f = fd.fii || {}, di = fd.dii || {};
+    $("fiiContent").innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center">
+      <div><div style="font-size:10px;color:var(--mut)">FII Net</div><b class="${(f.net||0)>=0?'up':'dn'}">₹${fmt(f.net,1)} Cr</b></div>
+      <div><div style="font-size:10px;color:var(--mut)">DII Net</div><b class="${(di.net||0)>=0?'up':'dn'}">₹${fmt(di.net,1)} Cr</b></div>
+      <div><div style="font-size:10px;color:var(--mut)">Combined</div><b class="${(fd.net_combined||0)>=0?'up':'dn'}">₹${fmt(fd.net_combined,1)} Cr</b></div>
+    </div>`;
+  } else {
+    $("fiiContent").innerHTML = `<span>${fd.note || "FII/DII unavailable."}</span> <a href="https://www.nseindia.com/reports/fii-dii" target="_blank" rel="noopener" style="color:var(--b)">Open NSE FII/DII ↗</a>`;
+  }
+
   const ma = mc.alerts || [];
   $("macAlerts").innerHTML = ma.length
     ? ma.map(a => `<div class="alert-item ${a.bias}"><b>${a.factor}</b> <span style="color:var(--mut)">→ ${a.affected}</span><div style="color:var(--txt);margin-top:2px">${a.note}</div></div>`).join("")
     : '<div style="color:var(--mut);font-size:11.5px">No extreme macro shocks vs previous day close.</div>';
-  $("macGiftNote").textContent = mc.gift_nifty_note || "";
 
-  $("olFooterL").textContent = `SQLite Logger: ${m.live?"Recording 1m":"Idle"} · DB ${m.db_size_mb||0} MB · Updated ${m.time_ist||"—"}`;
+  const mn = mc.macro_news || [];
+  $("macNews").innerHTML = mn.length
+    ? '<div style="font-size:10.5px;color:var(--b);font-weight:700;margin:8px 0 4px">📰 LIVE MACRO &amp; MARKET NEWS</div>' +
+      mn.map(n => `<a class="news-link" href="${n.link}" target="_blank" rel="noopener">${n.title} <span style="color:var(--mut);font-size:10px">— ${n.source || n.published}</span></a>`).join("")
+    : "";
+  $("macGiftNote").textContent = mc.gift_nifty_note || "";
+}
+
+async function showNewsPop(ev, query, title) {
+  ev.stopPropagation();
+  const pop = $("newsPop");
+  $("npTitle").textContent = title || "Live News";
+  $("npBody").innerHTML = "Fetching live headlines…";
+  const x = Math.min(window.innerWidth - 335, Math.max(10, (ev.clientX || 40) + 10));
+  const y = Math.min(window.innerHeight - 220, Math.max(10, (ev.clientY || 60) + 10));
+  pop.style.left = x + "px"; pop.style.top = y + "px";
+  pop.classList.add("on");
+  if (NEWS_MEMO[query]) { renderNewsPop(NEWS_MEMO[query]); return; }
+  try {
+    const d = await fetch(`/api/opt/news?q=${encodeURIComponent(query)}`).then(r => r.json());
+    NEWS_MEMO[query] = d.items || [];
+    renderNewsPop(NEWS_MEMO[query]);
+  } catch (e) {
+    $("npBody").textContent = "Could not load news right now.";
+  }
+}
+function renderNewsPop(items) {
+  $("npBody").innerHTML = items.length
+    ? items.map(n => `<a class="news-link" href="${n.link}" target="_blank" rel="noopener">${n.title}<div style="color:var(--mut);font-size:10px;margin-top:2px">${n.source} · ${n.published}</div></a>`).join("")
+    : "No recent headlines found.";
+}
+function hideNewsPop() { $("newsPop").classList.remove("on"); }
+
+async function postJson(url, body) {
+  const res = await fetch(url, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)});
+  const d = await res.json().catch(() => ({ok:false, error:"HTTP " + res.status}));
+  if (!res.ok || d.ok === false) throw new Error(d.error || ("HTTP " + res.status));
+  return d;
+}
+
+async function toggleAutoBuy() {
+  const cur = !!(LAST && LAST.account && LAST.account.auto_buy);
+  try {
+    await postJson("/api/opt/settings", {auto_buy: !cur});
+    refresh(false);
+  } catch (e) {
+    showBanner("Auto-Buy toggle failed: " + e.message, true);
+  }
 }
 
 async function buyBestStrike() {
   if (!LAST || !LAST.market || !LAST.market.best_strike) return alert("No strike loaded yet.");
-  const r = await fetch("/api/opt/trade/buy", {
-    method: "POST", headers: {"Content-Type":"application/json"},
-    body: JSON.stringify({index: CUR_IDX, lots: 1, strike_info: LAST.market.best_strike})
-  }).then(x => x.json());
-  if (!r.ok) return alert(r.error);
-  refresh(false);
+  try {
+    await postJson("/api/opt/trade/buy", {index: CUR_IDX, lots: +$("bsLots").value || 1, strike_info: LAST.market.best_strike});
+    refresh(false);
+  } catch (e) { alert(e.message); }
 }
+
 async function exitTrade(id) {
-  const r = await fetch("/api/opt/trade/close", {
-    method: "POST", headers: {"Content-Type":"application/json"},
-    body: JSON.stringify({trade_id: id, reason: "MANUAL_EXIT"})
-  }).then(x => x.json());
-  if (!r.ok) return alert(r.error);
-  refresh(false);
+  try {
+    await postJson("/api/opt/trade/close", {trade_id: id, reason: "MANUAL_EXIT"});
+    refresh(false);
+  } catch (e) { alert(e.message); }
 }
-async function toggleAutoBuy() {
-  const cur = !!(LAST && LAST.account && LAST.account.auto_buy);
-  await fetch("/api/opt/settings", {
-    method: "POST", headers: {"Content-Type":"application/json"},
-    body: JSON.stringify({auto_buy: !cur})
-  });
-  refresh(false);
+
+function openAddStock() { $("inAddStock").value = ""; $("addStockModal").classList.add("on"); }
+async function confirmAddStock() {
+  const sym = $("inAddStock").value.trim().toUpperCase();
+  if (!sym) return;
+  const cur = [...((LAST && LAST.settings && LAST.settings.custom_stocks) || [])];
+  if (!cur.includes(sym)) cur.push(sym);
+  try {
+    await postJson("/api/opt/settings", {custom_stocks: cur});
+    closeModal("addStockModal");
+    refresh(true);
+  } catch (e) { alert(e.message); }
+}
+async function removeCustomStock(sym) {
+  const cur = ((LAST && LAST.settings && LAST.settings.custom_stocks) || []).filter(x => x !== sym);
+  await postJson("/api/opt/settings", {custom_stocks: cur});
+  refresh(true);
+}
+
+function openAddGlobal() {
+  $("inGlobalSearch").value = ""; $("inGlobalSym").value = ""; $("inGlobalLbl").value = "";
+  filterGlobalPresets();
+  $("addGlobalModal").classList.add("on");
+}
+function filterGlobalPresets() {
+  const q = ($("inGlobalSearch").value || "").toLowerCase();
+  const list = GLOBAL_PRESETS.filter(p => !q || p.label.toLowerCase().includes(q) || p.sym.toLowerCase().includes(q));
+  $("globalPresetList").innerHTML = list.map(p => `<button class="btn sm" onclick="$('inGlobalSym').value='${p.sym}';$('inGlobalLbl').value='${p.label}'">${p.label}</button>`).join("");
+}
+async function confirmAddGlobal() {
+  const sym = $("inGlobalSym").value.trim(), lbl = $("inGlobalLbl").value.trim() || sym;
+  if (!sym) return;
+  const cur = [...((LAST && LAST.settings && LAST.settings.custom_macro) || [])];
+  if (!cur.some(x => x.sym === sym)) cur.push({sym, label: lbl});
+  try {
+    await postJson("/api/opt/settings", {custom_macro: cur});
+    closeModal("addGlobalModal");
+    refresh(true);
+  } catch (e) { alert(e.message); }
+}
+async function removeCustomGlobal(sym) {
+  const cur = ((LAST && LAST.settings && LAST.settings.custom_macro) || []).filter(x => x.sym !== sym);
+  await postJson("/api/opt/settings", {custom_macro: cur});
+  refresh(true);
 }
 
 function openBestChart() {
@@ -653,11 +1022,9 @@ async function openChart(exch, token, sym) {
   ctx.clearRect(0, 0, cv.width, cv.height);
   if (!cs.length) { $("cmNote").textContent = d.error || "No candle data available."; return; }
   const hi = Math.max(...cs.map(x => x.h)), lo = Math.min(...cs.map(x => x.l)), rng = Math.max(0.01, hi - lo);
-  const pad = 28, w = cv.width - pad * 2, h = cv.height - pad * 2;
-  const bw = Math.max(2, w / cs.length - 1);
+  const pad = 28, w = cv.width - pad * 2, h = cv.height - pad * 2, bw = Math.max(2, w / cs.length - 1);
   ctx.font = "11px sans-serif"; ctx.fillStyle = "#8fa0b5";
-  ctx.fillText("₹" + hi.toFixed(1), 4, pad + 6);
-  ctx.fillText("₹" + lo.toFixed(1), 4, cv.height - pad);
+  ctx.fillText("₹" + hi.toFixed(1), 4, pad + 6); ctx.fillText("₹" + lo.toFixed(1), 4, cv.height - pad);
   cs.forEach((c, i) => {
     const x = pad + (i / cs.length) * w;
     const yH = pad + ((hi - c.h) / rng) * h, yL = pad + ((hi - c.l) / rng) * h;
@@ -672,18 +1039,11 @@ async function openChart(exch, token, sym) {
 
 function openSettings() {
   const s = (LAST && LAST.settings) || {};
-  $("sThresh").value = s.score_threshold ?? 75;
-  $("sLots").value = s.default_lots ?? 1;
-  $("sMaxT").value = s.max_trades_per_day ?? 4;
-  $("sMaxL").value = s.max_daily_loss ?? 10000;
-  $("sSl").value = s.sl_pct ?? 12;
-  $("sT1").value = s.target1_pct ?? 15;
-  $("sT2").value = s.target2_pct ?? 25;
-  $("sBe").value = s.trailing_be_pct ?? 10;
-  $("sCool").value = s.cooldown_mins ?? 12;
-  $("sBrok").value = s.brokerage_per_order ?? 20;
-  $("sTgTok").value = s.telegram_bot_token ?? "";
-  $("sTgId").value = s.telegram_chat_id ?? "";
+  $("sThresh").value = s.score_threshold ?? 75; $("sLots").value = s.default_lots ?? 1;
+  $("sMaxT").value = s.max_trades_per_day ?? 4; $("sMaxL").value = s.max_daily_loss ?? 10000;
+  $("sSl").value = s.sl_pct ?? 12; $("sT1").value = s.target1_pct ?? 15; $("sT2").value = s.target2_pct ?? 25;
+  $("sBe").value = s.trailing_be_pct ?? 10; $("sCool").value = s.cooldown_mins ?? 12;
+  $("sBrok").value = s.brokerage_per_order ?? 20; $("sTgTok").value = s.telegram_bot_token ?? ""; $("sTgId").value = s.telegram_chat_id ?? "";
   $("settingsModal").classList.add("on");
 }
 async function saveSettings() {
@@ -695,9 +1055,11 @@ async function saveSettings() {
     brokerage_per_order: +$("sBrok").value, telegram_bot_token: $("sTgTok").value.trim(),
     telegram_chat_id: $("sTgId").value.trim(),
   };
-  await fetch("/api/opt/settings", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)});
-  closeModal("settingsModal");
-  refresh(false);
+  try {
+    await postJson("/api/opt/settings", body);
+    closeModal("settingsModal");
+    refresh(false);
+  } catch (e) { alert(e.message); }
 }
 
 async function loadReplayDates() {
