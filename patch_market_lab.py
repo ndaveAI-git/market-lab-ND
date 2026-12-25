@@ -1,4 +1,4 @@
-"""Idempotent patcher: hooks Options Lab routes into app.py and adds the Options Lab tab to web/index.html."""
+"""Idempotent patcher: hooks Options Lab routes (including /api/opt/news) into app.py and adds Options Lab link to web/index.html."""
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -10,33 +10,48 @@ def patch_app_py():
         print("app.py not found in", ROOT)
         return
     s = p.read_text(encoding="utf-8")
+
+    # Ensure /api/opt/news route is added even if app.py was previously patched
     if "/api/opt/overview" in s:
-        print("app.py already patched.")
+        if "/api/opt/news" not in s:
+            news_route = (
+                '            if u.path == "/api/opt/news":\n'
+                '                return self.send_json(OPT.get_news(q.get("q", "")))\n'
+            )
+            s = s.replace('            if u.path == "/api/opt/overview":', news_route + '            if u.path == "/api/opt/overview":', 1)
+            p.write_text(s, encoding="utf-8")
+            print("Added /api/opt/news to app.py.")
+        else:
+            print("app.py already up to date.")
         return
 
-    # 1. Import options_lab service after existing imports
-    imp_block = (
-        "\n# --- Options Scalp Lab (Phase 1) ---\n"
-        "from options_lab import service as OPT\n"
-        "from options_lab import angel_options as OPT_AO\n"
-        "from options_lab import paper_trader as OPT_PT\n"
-        "from options_lab import storage as OPT_ST\n"
-    )
-    anchor_imp = "from lab import prices"
-    if anchor_imp in s:
-        s = s.replace(anchor_imp, anchor_imp + imp_block, 1)
-    else:
-        s = imp_block + "\n" + s
+    imp_lines = [
+        "# --- Options Scalp Lab (Phase 1) ---",
+        "from options_lab import service as OPT",
+        "from options_lab import angel_options as OPT_AO",
+        "from options_lab import paper_trader as OPT_PT",
+        "from options_lab import storage as OPT_ST",
+    ]
+    lines = s.splitlines()
+    inserted = False
+    for idx, line in enumerate(lines):
+        if "from lab import prices" in line:
+            lines[idx + 1:idx + 1] = imp_lines
+            inserted = True
+            break
+    if not inserted:
+        lines = imp_lines + lines
+    s = "\n".join(lines) + "\n"
 
-    # 2. Hook POST routes
     post_hook = (
         '            if u.path.startswith("/api/opt/"):\n'
         '                return self.send_json(OPT.handle_post(u.path, body))\n'
     )
     s = s.replace('            if u.path == "/api/rt/keys":', post_hook + '            if u.path == "/api/rt/keys":', 1)
 
-    # 3. Hook GET routes
     get_hook = (
+        '            if u.path == "/api/opt/news":\n'
+        '                return self.send_json(OPT.get_news(q.get("q", "")))\n'
         '            if u.path == "/api/opt/overview":\n'
         '                return self.send_json(OPT.get_overview(q.get("index", "NIFTY"), q.get("expiry") or None, q.get("force") == "1"))\n'
         '            if u.path == "/api/opt/chart":\n'
@@ -56,7 +71,6 @@ def patch_app_py():
     )
     s = s.replace('            if u.path == "/api/sm/live":', get_hook + '            if u.path == "/api/sm/live":', 1)
 
-    # 4. Start background worker in boot()
     if "def boot():" in s and "OPT.start_background()" not in s:
         s = s.replace("def boot():\n", "def boot():\n    OPT.start_background()\n", 1)
 
@@ -67,21 +81,10 @@ def patch_app_py():
 def patch_index_html():
     p = ROOT / "web" / "index.html"
     if not p.exists():
-        print("web/index.html not found in", ROOT)
         return
     s = p.read_text(encoding="utf-8")
     if "/options.html" in s:
-        print("web/index.html already patched.")
         return
-
-    # Add tab button next to lab button if pattern found
-    if 'data-tab="lab"' in s:
-        s = s.replace(
-            'data-tab="lab"',
-            'data-tab="options" onclick="switchTab && switchTab(\'options\')">Options Lab</button><button data-tab="lab"',
-            1,
-        )
-    # Add floating direct link button so Options Lab is ALWAYS 1 click away even across Market Lab updates
     fab = (
         '<a href="/options.html" style="position:fixed;right:14px;bottom:14px;z-index:9999;'
         'background:#10b981;color:#052e16;font-weight:800;font-size:12px;padding:9px 14px;'
@@ -90,7 +93,6 @@ def patch_index_html():
     )
     if "</body>" in s:
         s = s.replace("</body>", fab, 1)
-
     p.write_text(s, encoding="utf-8")
     print("Patched web/index.html successfully.")
 
