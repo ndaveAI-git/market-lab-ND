@@ -72,7 +72,7 @@
       <option value="risk_adjusted">Objective: Risk-Adjusted</option>
       <option value="low_drawdown">Objective: Low Drawdown</option>
     </select>
-    <button class="btn pri" onclick="loadAll(true)">↻ Run 20-Strategy Lab</button>
+    <button class="btn pri" id="btnRunLab" onclick="loadAll(true)">↻ Run 20-Strategy Lab</button>
     <a class="btn" href="/options.html">⚡ Options Scalp Lab</a>
     <a class="btn" href="/">🏠 Market Lab</a>
     <a class="btn" href="http://20.244.48.250:8860" target="_blank">📈 MWS Charts</a>
@@ -251,14 +251,30 @@ let RP_TIMER = null;
 async function loadAll(force=false){
   const sym = $("selSym").value;
   const rng = $("selRange").value;
+  const btn = $("btnRunLab");
+  if(btn){ btn.disabled = true; btn.textContent = "⏳ Running…"; }
   $("labBars").textContent = "Computing 20 strategies…";
+  const ac = new AbortController();
+  const tmr = setTimeout(() => ac.abort(), 35000);
   try{
-    const r = await fetch(`/api/ai/overview?symbol=${encodeURIComponent(sym)}&range=${encodeURIComponent(rng)}${force?"&force=1":""}`);
+    const r = await fetch(`/api/ai/overview?symbol=${encodeURIComponent(sym)}&range=${encodeURIComponent(rng)}${force?"&force=1":""}`, {signal: ac.signal});
     const d = await r.json();
-    if(d.status !== "ok"){ $("labBars").textContent = d.error || "Error"; return; }
+    if(d.status !== "ok"){
+      const err = d.error || "Error";
+      $("labBars").textContent = err;
+      $("lbBody").innerHTML = `<tr><td colspan="14" style="text-align:center;color:var(--r);padding:16px">${esc(err)}</td></tr>`;
+      return;
+    }
     LAB = d;
     renderLab(d);
-  }catch(e){ $("labBars").textContent = "Load failed"; }
+  }catch(e){
+    const msg = e && e.name === "AbortError" ? "Request timed out — click Run 20-Strategy Lab to retry" : "Load failed — check server";
+    $("labBars").textContent = msg;
+    $("lbBody").innerHTML = `<tr><td colspan="14" style="text-align:center;color:var(--r);padding:16px">${esc(msg)}</td></tr>`;
+  }finally{
+    clearTimeout(tmr);
+    if(btn){ btn.disabled = false; btn.textContent = "↻ Run 20-Strategy Lab"; }
+  }
 }
 
 function renderLab(d){
