@@ -332,6 +332,38 @@ def compute_backtest_stats() -> dict:
         by_hr.setdefault(hr, []).append(float(r["net_pnl"] or 0.0))
     hr_summary = [{"hour": h, "trades": len(v), "net_pnl": round(sum(v), 2)} for h, v in sorted(by_hr.items())]
 
+    # Time-slot analytics (Morning 09:15-11:30, Midday 11:30-13:15, Closing 13:15-15:30)
+    slots = {"09:15–11:30 Morning": [], "11:30–13:15 Midday": [], "13:15–15:30 Closing": []}
+    ce_pnls, pe_pnls = [], []
+    disciplined = 0
+    for r in closed:
+        t = (r["entry_time"] or "09:30")[:5]
+        p_val = float(r["net_pnl"] or 0.0)
+        if t < "11:30":
+            slots["09:15–11:30 Morning"].append(p_val)
+        elif t < "13:15":
+            slots["11:30–13:15 Midday"].append(p_val)
+        else:
+            slots["13:15–15:30 Closing"].append(p_val)
+        if (r["opt_type"] or "").upper() == "CE":
+            ce_pnls.append(p_val)
+        else:
+            pe_pnls.append(p_val)
+        if float(r["entry_score"] or 0.0) >= 75.0:
+            disciplined += 1
+
+    slot_summary = [
+        {
+            "slot": k,
+            "trades": len(v),
+            "win_rate": round(sum(1 for x in v if x > 0) / len(v) * 100.0, 1) if v else 0.0,
+            "net_pnl": round(sum(v), 2),
+        }
+        for k, v in slots.items()
+    ]
+    ce_wr = round(sum(1 for x in ce_pnls if x > 0) / len(ce_pnls) * 100.0, 1) if ce_pnls else 0.0
+    pe_wr = round(sum(1 for x in pe_pnls if x > 0) / len(pe_pnls) * 100.0, 1) if pe_pnls else 0.0
+
     return {
         "sample_size": n,
         "snapshots_logged": snap_cnt,
@@ -343,6 +375,10 @@ def compute_backtest_stats() -> dict:
         "expectancy_per_trade": expectancy,
         "max_drawdown": round(max_dd, 2),
         "by_hour": hr_summary,
+        "by_slot": slot_summary,
+        "ce_stats": {"trades": len(ce_pnls), "win_rate": ce_wr, "net_pnl": round(sum(ce_pnls), 2)},
+        "pe_stats": {"trades": len(pe_pnls), "win_rate": pe_wr, "net_pnl": round(sum(pe_pnls), 2)},
+        "discipline_pct": round((disciplined / n) * 100.0, 1),
     }
 
 

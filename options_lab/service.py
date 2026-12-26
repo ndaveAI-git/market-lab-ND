@@ -1,4 +1,4 @@
-"""Background polling service & API dispatcher for Market Lab — Options Scalp Lab."""
+"""Background polling service & API dispatcher for Market Lab — Options Scalp Lab (v3)."""
 import threading
 import time
 from datetime import datetime
@@ -8,7 +8,9 @@ from options_lab import angel_options as AO
 from options_lab import confluence as CF
 from options_lab import macro_intel as MI
 from options_lab import news_fii as NF
+from options_lab import news_radar as NR
 from options_lab import oi_traps as OT
+from options_lab import options_analyst as OA
 from options_lab import paper_trader as PT
 from options_lab import storage as ST
 from options_lab import top10_tracker as T10
@@ -56,6 +58,11 @@ def refresh_index(index_name: str, expiry: str = None, allow_auto: bool = False)
     data["oi_traps"] = OT.detect_oi_traps(data)
     data["db_size_mb"] = ST.db_size_mb()
 
+    # v3 Senior Quantitative Options Analyst (Premium Trap + Straddle Decay + 15m OI Velocity + Per-Strike Buy %)
+    base_thr = float(st.get("score_threshold", 75))
+    analyst = OA.analyze_chain(data, base_threshold=base_thr)
+    data["analyst"] = analyst
+
     bs = data["best_strike"]
     if bs and bs.get("entry", 0) > 0:
         data["charges_preview"] = calc_charges(
@@ -75,8 +82,13 @@ def refresh_index(index_name: str, expiry: str = None, allow_auto: bool = False)
             ST.save_snapshot(idx, data["day"], hhmm, data)
             _LAST_LOG_MIN[idx] = hhmm
 
-        if allow_auto and bool(st.get("auto_buy")) and conf.get("gate_pass"):
-            if float(conf.get("score") or 0) >= float(st.get("score_threshold", 75)) and bs:
+        # v3 Auto-Buy Safety Gates: block during Premium Trap or Straddle Sellers Control, and respect Lunch/Expiry threshold
+        prem_trap_active = bool((analyst.get("premium_trap") or {}).get("trap_active"))
+        straddle_sellers = (analyst.get("straddle") or {}).get("regime") == "SELLERS_CONTROL"
+        eff_thr = float((analyst.get("guardrails") or {}).get("effective_threshold") or base_thr)
+
+        if allow_auto and bool(st.get("auto_buy")) and conf.get("gate_pass") and not prem_trap_active and not straddle_sellers:
+            if float(conf.get("score") or 0) >= eff_thr and bs:
                 opens = [t for t in PT.list_trades(20) if t["status"] == "OPEN" and t["index_name"] == idx]
                 if not opens:
                     bs_with_exp = dict(bs, expiry=data.get("expiry"))
@@ -130,10 +142,12 @@ def get_overview(index_name: str = "NIFTY", expiry: str = None, force: bool = Fa
     data = get_live_state(index_name, expiry=expiry, force=force)
     st = ST.get_settings()
     nifty_spot = float(data.get("spot") or 25000.0) if data.get("index") == "NIFTY" else float((_CACHE.get("NIFTY") or {}).get("spot") or 25000.0)
+    top10 = T10.get_top10_snapshot(nifty_spot=nifty_spot, extra_stocks=st.get("custom_stocks") or [], force=force)
     return {
         "market": data,
-        "top10": T10.get_top10_snapshot(nifty_spot=nifty_spot, extra_stocks=st.get("custom_stocks") or [], force=force),
+        "top10": top10,
         "macro": MI.get_macro_snapshot(extra_symbols=st.get("custom_macro") or [], force=force),
+        "news_radar": NR.get_news_radar(top10_stocks=(top10.get("stocks") or []) + (top10.get("custom_stocks") or []), force=force),
         "account": PT.get_account_summary(),
         "settings": st,
         "backtest": PT.compute_backtest_stats(),
