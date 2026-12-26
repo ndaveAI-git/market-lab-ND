@@ -93,6 +93,14 @@ def refresh_index(index_name: str, expiry: str = None, allow_auto: bool = False)
         straddle_sellers = (analyst.get("straddle") or {}).get("regime") == "SELLERS_CONTROL"
         eff_thr = float((analyst.get("guardrails") or {}).get("effective_threshold") or base_thr)
 
+        if allow_auto and bool(st.get("auto_buy")) and bs:
+            if prem_trap_active or straddle_sellers or not conf.get("gate_pass") or float(conf.get("score") or 0) < eff_thr:
+                try:
+                    from ai_lab.service import log_shadow_rejection
+                    rej = "Premium Trap" if prem_trap_active else ("Straddle Sellers Control" if straddle_sellers else ("Gate Blocked" if not conf.get("gate_pass") else f"Score < {eff_thr}"))
+                    log_shadow_rejection(idx, bs.get("opt_type", ""), bs.get("strike", 0), bs.get("ltp", 0), rej, float(conf.get("score") or 0))
+                except Exception:
+                    pass
         if allow_auto and bool(st.get("auto_buy")) and conf.get("gate_pass") and not prem_trap_active and not straddle_sellers:
             if float(conf.get("score") or 0) >= eff_thr and bs:
                 opens = [t for t in PT.list_trades(20) if t["status"] == "OPEN" and t["index_name"] == idx]
