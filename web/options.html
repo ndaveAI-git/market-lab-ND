@@ -140,6 +140,30 @@
   .banner { padding: 9px 12px; border-radius: 9px; font-size: 12px; margin-bottom: 10px; background: var(--a2); color: var(--a); border: 1px solid rgba(245,158,11,.35); display: none; }
   .banner.on { display: block; }
   .banner.err { background: var(--r2); color: var(--r); border-color: rgba(239,68,68,.35); }
+
+  /* v3 Senior Analyst, Premium Trap VFX, Straddle Shield & News Radar */
+  .trap-banner{display:none;margin:10px 12px 0;padding:10px 14px;border-radius:10px;font-size:12px;line-height:1.45;border:1.5px solid #ef4444;background:linear-gradient(90deg,rgba(239,68,68,.22),rgba(245,158,11,.14));color:#fecaca;box-shadow:0 0 22px rgba(239,68,68,.45);animation:v3Pulse 1.8s infinite}
+  .trap-banner.surge{border-color:#10b981;background:linear-gradient(90deg,rgba(16,185,129,.22),rgba(59,130,246,.14));color:#a7f3d0;box-shadow:0 0 18px rgba(16,185,129,.4);animation:none}
+  .trap-banner.on{display:block}
+  @keyframes v3Pulse{0%,100%{box-shadow:0 0 14px rgba(239,68,68,.35)}50%{box-shadow:0 0 28px rgba(239,68,68,.75)}}
+  .analyst-strip{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px 12px;border-bottom:1px solid var(--bd);background:rgba(15,23,42,.55);font-size:11px}
+  .buy-badge{display:inline-flex;align-items:center;gap:3px;padding:2px 6px;border-radius:6px;font-size:10px;font-weight:800;cursor:help;position:relative;white-space:nowrap}
+  .buy-hi{background:rgba(16,185,129,.22);color:#34d399;border:1px solid #10b981;box-shadow:0 0 10px rgba(16,185,129,.55)}
+  .buy-md{background:rgba(59,130,246,.18);color:#93c5fd;border:1px solid #3b82f6}
+  .buy-lo{background:rgba(148,163,184,.1);color:#64748b;border:1px solid rgba(148,163,184,.2)}
+  tr.top-pick-ce{background:linear-gradient(90deg,rgba(16,185,129,.16),transparent 52%)!important}
+  tr.top-pick-pe{background:linear-gradient(270deg,rgba(239,68,68,.16),transparent 52%)!important}
+  .oi-vel{display:block;font-size:9px;opacity:.8}
+  .nr-row-bull{background:rgba(16,185,129,.10)}
+  .nr-row-bear{background:rgba(239,68,68,.10)}
+  .nr-row-trap{background:rgba(245,158,11,.12)}
+  .news-toast{position:fixed;right:16px;bottom:16px;z-index:9999;max-width:360px;background:#0f172a;border:1.5px solid #10b981;border-radius:12px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 20px rgba(16,185,129,.35);display:none;font-size:12px}
+  .news-toast.bear{border-color:#ef4444;box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 20px rgba(239,68,68,.35)}
+  .news-toast.trap{border-color:#f59e0b;box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 20px rgba(245,158,11,.35)}
+  .news-toast.on{display:block}
+  .bt-extra{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-bottom:10px}
+  .bt-slot{background:rgba(15,23,42,.55);border:1px solid var(--bd);border-radius:8px;padding:7px 10px;font-size:11px}
+
 </style>
 </head>
 <body>
@@ -359,20 +383,58 @@
     </div>
   </div>
 
-  <!-- Live Option Chain -->
+  <!-- Live Option Chain (v3 Senior Analyst + Premium Trap Detector) -->
   <div class="card" data-card="chain">
-    <div class="chead" onclick="toggleCard('chain')"><h3>Live Option Chain (ATM ± 10) — Click any CE/PE LTP for Chart</h3><span class="chev">▼</span></div>
-    <div class="cbody tbl-wrap" style="padding:0">
-      <table>
-        <thead>
-          <tr>
-            <th>IV%</th><th>Delta</th><th>Theta/h</th><th>OI</th><th>OI Chg</th><th>LTP (CE)</th>
-            <th style="text-align:center">STRIKE</th>
-            <th>LTP (PE)</th><th>OI Chg</th><th>OI</th><th>Theta/h</th><th>Delta</th><th>IV%</th>
-          </tr>
-        </thead>
-        <tbody id="olChainBody"><tr><td colspan="13" style="text-align:center;color:var(--mut);padding:16px">Loading option chain…</td></tr></tbody>
-      </table>
+    <div class="chead" onclick="toggleCard('chain')">
+      <h3>Live Option Chain (ATM ± 10) — Senior Analyst Buy % &amp; Premium Trap Shield</h3>
+      <div style="display:flex;gap:6px;align-items:center">
+        <span class="pill" id="olStraddlePill">Straddle: —</span>
+        <span class="pill" id="olGuardPill">Normal</span>
+        <span class="chev">▼</span>
+      </div>
+    </div>
+    <div class="cbody" style="padding:0">
+      <div id="olPremTrapBanner" class="trap-banner"></div>
+      <div id="olAnalystStrip" class="analyst-strip">
+        <span style="color:var(--mut)">Analyzing ATM Straddle, 15m OI Velocity &amp; Delta-Adjusted Premium Efficiency…</span>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>CE Buy%</th><th>IV%</th><th>Delta</th><th>Theta/h</th><th>OI</th><th>OI Chg / 15m</th><th>LTP (CE)</th>
+              <th style="text-align:center">STRIKE</th>
+              <th>LTP (PE)</th><th>OI Chg / 15m</th><th>OI</th><th>Theta/h</th><th>Delta</th><th>IV%</th><th>PE Buy%</th>
+            </tr>
+          </thead>
+          <tbody id="olChainBody"><tr><td colspan="15" style="text-align:center;color:var(--mut);padding:16px">Loading option chain…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- High-Impact Stock News Radar & Backend Movement Verification (v3) -->
+  <div class="card" data-card="newsradar" id="olNewsRadarCard">
+    <div class="chead" onclick="toggleCard('newsradar')">
+      <h3>⚡ High-Impact Stock News Radar — Live Movement &amp; Trap Verification</h3>
+      <div style="display:flex;gap:6px;align-items:center">
+        <span class="pill" id="nrCountPill">0 Alerts</span>
+        <span class="chev">▼</span>
+      </div>
+    </div>
+    <div class="cbody">
+      <div id="nrLatencyNote" style="font-size:11px;color:var(--mut);margin-bottom:8px">Scanning BSE Corporate Filings &amp; Financial Feeds…</div>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Stock</th><th>Feed / Time</th><th>High-Impact Headline</th><th>Impact</th>
+              <th>LTP / Day%</th><th>5m Spike / RVOL</th><th>VWAP</th><th>Algo Verdict</th><th>Chart</th>
+            </tr>
+          </thead>
+          <tbody id="nrTableBody"><tr><td colspan="9" style="text-align:center;color:var(--mut);padding:14px">Scanning for high-impact stock catalysts…</td></tr></tbody>
+        </table>
+      </div>
     </div>
   </div>
 
@@ -394,6 +456,7 @@
         <div class="kpi"><div class="lbl">Expectancy</div><div class="val" id="btExp">—</div></div>
         <div class="kpi"><div class="lbl">1m Snapshots Logged</div><div class="val" id="btSnaps">0</div></div>
       </div>
+      <div id="btExtraStrip" class="bt-extra"></div>
       <div class="tbl-wrap">
         <table>
           <thead><tr><th>Date/Time</th><th>Symbol</th><th>Src</th><th>Qty</th><th>Entry</th><th>SL</th><th>Exit</th><th>Gross</th><th>Charges</th><th>Net P&amp;L</th><th>Status / Action</th></tr></thead>
@@ -782,19 +845,70 @@ function render(d) {
     ? traps.map(t => `<div class="alert-item ${t.bias}"><b>${t.title}</b> <span class="pill ${t.severity==='HIGH'?'r':'a'}" style="margin-left:6px">${t.severity}</span><div style="color:var(--mut);margin-top:2px">${t.detail}</div></div>`).join("")
     : '<span style="color:var(--mut);font-size:12px">No trapped writers or unusual OI spikes detected right now.</span>';
 
-  // Option Chain Table
+  // v3 Senior Analyst: Premium Trap Banner, Straddle Shield, Guardrails & Per-Strike Buy %
+  const an = m.analyst || {};
+  const pt = an.premium_trap || {};
+  const strad = an.straddle || {};
+  const grd = an.guardrails || {};
+
+  const trapEl = $("olPremTrapBanner");
+  if (pt.trap_active) {
+    trapEl.className = "trap-banner on";
+    trapEl.innerHTML = `<div style="font-weight:800;font-size:13px">${pt.headline}</div><div style="margin-top:2px">${pt.message}</div>`;
+  } else if (pt.surge_active) {
+    trapEl.className = "trap-banner surge on";
+    trapEl.innerHTML = `<div style="font-weight:800;font-size:13px">${pt.headline}</div><div style="margin-top:2px">${pt.message}</div>`;
+  } else {
+    trapEl.className = "trap-banner";
+  }
+
+  const sp = $("olStraddlePill");
+  sp.textContent = strad.price ? `Straddle ₹${fmt(strad.price,1)} (${strad.change_vs_avg_pct>=0?'+':''}${fmt(strad.change_vs_avg_pct,1)}%)` : "Straddle: —";
+  sp.className = "pill " + (strad.regime === "SELLERS_CONTROL" ? "r" : strad.regime === "VOLATILITY_EXPANSION" ? "g" : "");
+
+  const gp2 = $("olGuardPill");
+  gp2.textContent = grd.mode === "EXPIRY_GAMMA" ? "⚠ EXPIRY GAMMA" : grd.mode === "LUNCH_CHOP" ? "⚠ LUNCH CHOP (80+)" : "Normal Session";
+  gp2.className = "pill " + (grd.mode && grd.mode !== "NORMAL" ? "a" : "g");
+
+  const picksHtml = (an.top_picks || []).map(pk => `<span class="pill ${pk.side==='CE'?'g':'r'}">🔥 ${pk.strike} ${pk.side} · ${pk.buy_pct}% (${pk.grade})</span>`).join(" ");
+  $("olAnalystStrip").innerHTML = `
+    <span style="color:var(--tx);font-weight:700">Straddle:</span>
+    <span style="color:${strad.regime==='SELLERS_CONTROL'?'#f87171':strad.regime==='VOLATILITY_EXPANSION'?'#34d399':'var(--mut)'}">${strad.note || "—"}</span>
+    <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">${picksHtml || '<span style="color:var(--mut)">No 65%+ strike pick right now</span>'}</span>
+  `;
+
+  function buyBadge(a) {
+    if (!a || !a.buy_pct) return '<span class="buy-badge buy-lo">—</span>';
+    const cls = a.buy_pct >= 80 ? "buy-hi" : a.buy_pct >= 65 ? "buy-md" : "buy-lo";
+    const ico = a.is_top_pick ? "🔥" : a.buy_pct >= 65 ? "✅" : "";
+    const bd = a.breakdown || {};
+    const tip = `${a.grade} (${a.buy_pct}%) | ${a.tag} | Dir:${bd.direction||0}/25 OI:${bd.oi_flow||0}/25 Grk:${bd.greeks||0}/20 IV:${bd.iv_val||0}/15 Liq:${bd.liquidity||0}/15 | BE:${a.breakeven||'—'} SL:${a.sl||'—'} T1:${a.t1||'—'}`;
+    return `<span class="buy-badge ${cls}" title="${tip.replace(/"/g,'&quot;')}">${ico}${a.buy_pct}%</span>`;
+  }
+
+  // Option Chain Table (with Buy % + 15m OI Velocity)
   $("olChainBody").innerHTML = rows.map(r => {
     const c = r.ce || {}, p = r.pe || {};
-    return `<tr class="${r.is_atm?'atm':''}">
+    const ca = c.analyst || {}, pa = p.analyst || {};
+    const rowCls = [r.is_atm ? "atm" : "", ca.is_top_pick ? "top-pick-ce" : "", pa.is_top_pick ? "top-pick-pe" : ""].filter(Boolean).join(" ");
+    const cVel = ca.oi_vel_15m ? `<span class="oi-vel">15m: ${ca.oi_vel_15m>0?'+':''}${fmtInt(ca.oi_vel_15m)}</span>` : "";
+    const pVel = pa.oi_vel_15m ? `<span class="oi-vel">15m: ${pa.oi_vel_15m>0?'+':''}${fmtInt(pa.oi_vel_15m)}</span>` : "";
+    return `<tr class="${rowCls}">
+      <td>${buyBadge(ca)}</td>
       <td>${fmt(c.iv,1)}</td><td>${fmt(c.delta,2)}</td><td>${fmt(c.theta_hr,2)}</td>
-      <td>${fmtInt(c.oi)}</td><td class="${(c.oi_chg||0)>=0?'up':'dn'}">${fmtInt(c.oi_chg)}</td>
+      <td>${fmtInt(c.oi)}</td><td class="${(c.oi_chg||0)>=0?'up':'dn'}">${fmtInt(c.oi_chg)}${cVel}</td>
       <td class="clk up" onclick='openChart("${c.exchange}","${c.token}","${c.symbol}")'><b>${fmt(c.ltp)}</b></td>
       <td class="strike">${fmtInt(r.strike)}</td>
       <td class="clk dn" onclick='openChart("${p.exchange}","${p.token}","${p.symbol}")'><b>${fmt(p.ltp)}</b></td>
-      <td class="${(p.oi_chg||0)>=0?'up':'dn'}">${fmtInt(p.oi_chg)}</td><td>${fmtInt(p.oi)}</td>
+      <td class="${(p.oi_chg||0)>=0?'up':'dn'}">${fmtInt(p.oi_chg)}${pVel}</td><td>${fmtInt(p.oi)}</td>
       <td>${fmt(p.theta_hr,2)}</td><td>${fmt(p.delta,2)}</td><td>${fmt(p.iv,1)}</td>
+      <td>${buyBadge(pa)}</td>
     </tr>`;
   }).join("");
+
+  // Render High-Impact News Radar + Paper Analytics v3
+  renderNewsRadar(d.news_radar || {});
+  renderBtExtra(d.backtest || {});
 
   $("olFooterL").textContent = `SQLite Logger: ${m.live?"Recording 1m":"Idle"} · DB ${m.db_size_mb||0} MB · Updated ${m.time_ist||"—"}`;
 }
@@ -932,7 +1046,7 @@ function renderNewsPop(items) {
 function hideNewsPop() { $("newsPop").classList.remove("on"); }
 
 async function postJson(url, body) {
-  const res = await fetch(url, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)});
+  const res = await fetch(url, {method:"POST", headers:{"Content-Type":"application/json","X-Requested-With":"marketlab"}, body: JSON.stringify(body)});
   const d = await res.json().catch(() => ({ok:false, error:"HTTP " + res.status}));
   if (!res.ok || d.ok === false) throw new Error(d.error || ("HTTP " + res.status));
   return d;
@@ -1085,6 +1199,70 @@ initCollapse();
 refresh(false);
 loadReplayDates();
 setInterval(() => refresh(false), 15000);
+
+let LAST_TOAST_ID = "";
+function renderNewsRadar(nr) {
+  const items = nr.items || [];
+  const cp = $("nrCountPill");
+  cp.textContent = `${items.length} ${items.length === 1 ? "Alert" : "Alerts"}`;
+  cp.className = "pill " + (items.some(x => x.verdict_type === "bull") ? "g" : items.some(x => x.verdict_type === "bear") ? "r" : "");
+  $("nrLatencyNote").textContent = `${nr.latency_note || "Scanning feeds…"} · Updated ${nr.updated_ist || "—"}`;
+  if (!items.length) {
+    $("nrTableBody").innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--mut);padding:14px">No high-impact stock catalyst detected right now (generic market wrap noise auto-filtered).</td></tr>';
+    return;
+  }
+  $("nrTableBody").innerHTML = items.map(it => {
+    const mv = it.movement || {};
+    const rCls = it.verdict_type === "bull" ? "nr-row-bull" : it.verdict_type === "bear" ? "nr-row-bear" : it.verdict_type === "trap" ? "nr-row-trap" : "";
+    const vPill = it.verdict_type === "bull" ? "g" : it.verdict_type === "bear" ? "r" : it.verdict_type === "trap" || it.verdict_type === "warn" ? "a" : "";
+    const vwapTxt = mv.above_vwap === true ? '<span class="up">Above VWAP</span>' : mv.above_vwap === false ? '<span class="dn">Below VWAP</span>' : '<span style="color:var(--mut)">—</span>';
+    const feedBadge = it.feed_type === "EXCHANGE_LIVE" ? '<span class="pill g" style="font-size:9px">BSE Live</span>' : '<span class="pill" style="font-size:9px">RSS</span>';
+    const mwsUrl = `http://20.244.48.250:8860/?symbol=NSE:${encodeURIComponent(it.symbol)}`;
+    return `<tr class="${rCls}">
+      <td><b>${it.symbol}</b></td>
+      <td>${feedBadge}<div style="font-size:10px;color:var(--mut)">${it.published || ""}</div></td>
+      <td style="max-width:300px;white-space:normal"><a href="${it.link}" target="_blank" style="color:var(--tx);text-decoration:none">${it.title}</a><div style="font-size:10px;color:var(--mut)">${(it.keywords||[]).join(" · ")}</div></td>
+      <td><span class="pill ${it.direction==='BULLISH'?'g':'r'}">${it.direction} ${it.impact_score}</span></td>
+      <td><b>₹${fmt(mv.ltp)}</b><div class="${(mv.pct_change||0)>=0?'up':'dn'}" style="font-size:11px">${(mv.pct_change||0)>=0?'+':''}${fmt(mv.pct_change,2)}%</div></td>
+      <td><span class="${(mv.move_5m_pct||0)>=0?'up':'dn'}">${(mv.move_5m_pct||0)>=0?'+':''}${fmt(mv.move_5m_pct,2)}%</span><div style="font-size:10px;color:var(--mut)">RVOL ${fmt(mv.rvol,1)}x</div></td>
+      <td>${vwapTxt}</td>
+      <td><span class="pill ${vPill}">${it.verdict}</span><div style="font-size:10px;color:var(--mut);margin-top:2px">${it.verdict_note||""}</div></td>
+      <td><a class="btn sm" href="${mwsUrl}" target="_blank">📈 MWS</a></td>
+    </tr>`;
+  }).join("");
+
+  const pop = nr.top_popup;
+  if (pop && pop.id && pop.id !== LAST_TOAST_ID) {
+    LAST_TOAST_ID = pop.id;
+    const t = $("nrToast");
+    t.className = "news-toast on " + (pop.verdict_type === "bear" ? "bear" : pop.verdict_type === "trap" ? "trap" : "");
+    $("nrToastHdr").textContent = `⚡ ${pop.symbol} · ${pop.verdict}`;
+    $("nrToastBody").textContent = pop.title;
+    $("nrToastFoot").innerHTML = `<span style="font-size:11px;color:var(--mut)">${pop.verdict_note}</span><a class="btn sm" href="http://20.244.48.250:8860/?symbol=NSE:${encodeURIComponent(pop.symbol)}" target="_blank">Open Chart</a>`;
+  }
+}
+
+function renderBtExtra(bt) {
+  const el = $("btExtraStrip");
+  if (!el) return;
+  if (!bt || bt.status !== "READY") {
+    el.innerHTML = "";
+    return;
+  }
+  const slots = (bt.by_slot || []).map(x => `<div class="bt-slot"><div style="color:var(--mut)">${x.slot}</div><b>${x.trades} trades · WR ${x.win_rate}%</b><div class="${x.net_pnl>=0?'up':'dn'}">Net ₹${fmt(x.net_pnl)}</div></div>`).join("");
+  const ce = bt.ce_stats || {}, pe = bt.pe_stats || {};
+  const sideBox = `<div class="bt-slot"><div style="color:var(--mut)">CE vs PE &amp; Discipline</div><b>CE ${ce.win_rate||0}% (${ce.trades||0}) · PE ${pe.win_rate||0}% (${pe.trades||0})</b><div style="color:var(--b)">Rule Discipline (75+): ${bt.discipline_pct||0}%</div></div>`;
+  el.innerHTML = slots + sideBox;
+}
+
 </script>
+<div id="nrToast" class="news-toast">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+    <b id="nrToastHdr">⚡ HIGH IMPACT NEWS ALERT</b>
+    <button class="btn sm" onclick="$('nrToast').classList.remove('on')" style="padding:2px 6px">✕</button>
+  </div>
+  <div id="nrToastBody" style="color:var(--tx);margin-bottom:6px"></div>
+  <div id="nrToastFoot" style="display:flex;justify-content:space-between;align-items:center;gap:6px"></div>
+</div>
 </body>
 </html>
