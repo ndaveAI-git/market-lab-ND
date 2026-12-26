@@ -1038,6 +1038,8 @@ async function showNewsPop(ev, query, title) {
     $("npBody").textContent = "Could not load news right now.";
   }
 }
+function escHtml(v){return String(v||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function safeUrl(u){return /^https?:\/\//i.test(String(u||""))?u:"#";}
 function renderNewsPop(items) {
   $("npBody").innerHTML = items.length
     ? items.map(n => `<a class="news-link" href="${n.link}" target="_blank" rel="noopener">${n.title}<div style="color:var(--mut);font-size:10px;margin-top:2px">${n.source} · ${n.published}</div></a>`).join("")
@@ -1221,7 +1223,7 @@ function renderNewsRadar(nr) {
     return `<tr class="${rCls}">
       <td><b>${it.symbol}</b></td>
       <td>${feedBadge}<div style="font-size:10px;color:var(--mut)">${it.published || ""}</div></td>
-      <td style="max-width:300px;white-space:normal"><a href="${it.link}" target="_blank" style="color:var(--tx);text-decoration:none">${it.title}</a><div style="font-size:10px;color:var(--mut)">${(it.keywords||[]).join(" · ")}</div></td>
+      <td style="max-width:300px;white-space:normal"><a href="${safeUrl(it.link)}" target="_blank" rel="noopener" style="color:var(--tx);text-decoration:none">${escHtml(it.title)}</a><div style="font-size:10px;color:var(--mut)">${(it.keywords||[]).join(" · ")}</div></td>
       <td><span class="pill ${it.direction==='BULLISH'?'g':'r'}">${it.direction} ${it.impact_score}</span></td>
       <td><b>₹${fmt(mv.ltp)}</b><div class="${(mv.pct_change||0)>=0?'up':'dn'}" style="font-size:11px">${(mv.pct_change||0)>=0?'+':''}${fmt(mv.pct_change,2)}%</div></td>
       <td><span class="${(mv.move_5m_pct||0)>=0?'up':'dn'}">${(mv.move_5m_pct||0)>=0?'+':''}${fmt(mv.move_5m_pct,2)}%</span><div style="font-size:10px;color:var(--mut)">RVOL ${fmt(mv.rvol,1)}x</div></td>
