@@ -15,7 +15,8 @@ from ai_lab import strategies_20 as S20
 
 IST = ZoneInfo("Asia/Kolkata")
 DB_PATH = Path(__file__).resolve().parent.parent / "data" / "ai_quant_lab.db"
-_LOCK = threading.Lock()
+_LOCK = threading.RLock()
+_DB_READY = False
 _CANDLE_CACHE = {}   # (sym, rng) -> (ts, candles)
 _LAB_CACHE = {}      # (sym, rng, obj) -> (ts, payload)
 _HEALTH = {
@@ -34,7 +35,12 @@ def _conn():
 
 
 def init_ai_db():
+    global _DB_READY
+    if _DB_READY:
+        return
     with _LOCK:
+        if _DB_READY:
+            return
         c = _conn()
         try:
             c.execute("""CREATE TABLE IF NOT EXISTS shadow_signals (
@@ -50,6 +56,7 @@ def init_ai_db():
             c.execute("INSERT OR IGNORE INTO champion_state(k,v) VALUES ('champion_id', '\"ema_cross\"')")
             c.execute("INSERT OR IGNORE INTO champion_state(k,v) VALUES ('objective', '\"risk_adjusted\"')")
             c.commit()
+            _DB_READY = True
         finally:
             c.close()
 
@@ -199,12 +206,14 @@ def get_ai_overview(symbol: str = "^NSEI", range_str: str = "2y", force: bool = 
     champ_id = _get_state("champion_id", "ema_cross")
     key = (symbol, range_str, objective, champ_id)
     now = int(time.time())
+    cached_res = None
     with _LOCK:
         if not force and key in _LAB_CACHE and (now - _LAB_CACHE[key][0] < 300):
-            res = dict(_LAB_CACHE[key][1])
-            res["health"] = get_health_status()
-            res["shadow_signals"] = _list_shadow_signals(20)
-            return res
+            cached_res = dict(_LAB_CACHE[key][1])
+    if cached_res is not None:
+        cached_res["health"] = get_health_status()
+        cached_res["shadow_signals"] = _list_shadow_signals(20)
+        return cached_res
 
     candles = fetch_historical_candles(symbol=symbol, range_str=range_str, interval="1d", force=force)
     if len(candles) < 35:
