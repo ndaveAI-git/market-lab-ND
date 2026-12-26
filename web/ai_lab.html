@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Market Lab — 🧠 AI Quant Research Lab (20 Strategies · Replay · ML/RL)</title>
+<style>
+  :root{--bg:#0b1120;--card:#111827;--bd:#1f2937;--tx:#f3f4f6;--mut:#9ca3af;--g:#10b981;--r:#ef4444;--a:#f59e0b;--b:#3b82f6;--p:#a855f7}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:13px}
+  .top{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 14px;background:rgba(11,17,32,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--bd)}
+  .brand{font-weight:800;font-size:15px;display:flex;align-items:center;gap:8px}
+  .nav{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .btn,select{background:#1e293b;color:var(--tx);border:1px solid #334155;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:600;cursor:pointer;text-decoration:none}
+  .btn:hover{border-color:var(--b)}
+  .btn.on{background:var(--g);color:#052e16;border-color:var(--g)}
+  .btn.pri{background:linear-gradient(90deg,#2563eb,#7c3aed);border:none;color:#fff}
+  .wrap{max-width:1440px;margin:0 auto;padding:12px;display:flex;flex-direction:column;gap:12px}
+  .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:12px}
+  .kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}
+  .kpi{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px 12px}
+  .kpi .lbl{font-size:10px;color:var(--mut);text-transform:uppercase;letter-spacing:.4px}
+  .kpi .val{font-size:17px;font-weight:800;margin-top:3px}
+  .kpi .sub{font-size:11px;color:var(--mut);margin-top:2px}
+  .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;overflow:hidden}
+  .chead{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--bd);background:rgba(15,23,42,.55);gap:8px;flex-wrap:wrap}
+  .chead h3{margin:0;font-size:13px;font-weight:800}
+  .cbody{padding:12px 14px}
+  .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700;background:#1e293b;color:var(--mut);border:1px solid #334155}
+  .pill.g{background:rgba(16,185,129,.18);color:#34d399;border-color:#10b981}
+  .pill.r{background:rgba(239,68,68,.18);color:#f87171;border-color:#ef4444}
+  .pill.a{background:rgba(245,158,11,.18);color:#fbbf24;border-color:#f59e0b}
+  .pill.b{background:rgba(59,130,246,.18);color:#60a5fa;border-color:#3b82f6}
+  .pill.p{background:rgba(168,85,247,.18);color:#c084fc;border-color:#a855f7}
+  .up{color:#34d399}.dn{color:#f87171}.am{color:#fbbf24}
+  .tbl-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th,td{padding:7px 9px;border-bottom:1px solid var(--bd);text-align:left;white-space:nowrap}
+  th{color:var(--mut);font-size:10px;text-transform:uppercase;background:rgba(15,23,42,.6)}
+  tr.champ{background:rgba(16,185,129,.12)}
+  .loop-bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}
+  .loop-step{background:#0f172a;border:1px solid var(--bd);border-radius:10px;padding:9px 11px;font-size:11px}
+  .loop-step b{display:block;font-size:12px;margin-bottom:3px;color:#93c5fd}
+  .chk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:6px;margin-top:8px}
+  .chk{padding:6px 8px;border-radius:8px;font-size:11px;border:1px solid var(--bd);background:#0f172a}
+  .chk.ok{border-color:#10b981;color:#34d399}.chk.no{border-color:#ef4444;color:#f87171}
+  .feed-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .feed-chip{padding:4px 9px;border-radius:8px;font-size:11px;border:1px solid var(--bd);background:#0f172a}
+  .rp-box{background:#0f172a;border:1px solid var(--bd);border-radius:10px;padding:12px;margin-top:8px}
+  canvas{width:100%;height:180px;display:block;background:#090f1d;border-radius:8px;border:1px solid var(--bd)}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="brand">
+    <span>🧠 AI Quant Research Lab</span>
+    <span class="pill p" id="labRegime">Regime: —</span>
+    <span class="pill b" id="labBars">Loading…</span>
+  </div>
+  <div class="nav">
+    <select id="selSym" onchange="loadAll(true)">
+      <option value="^NSEI">NIFTY 50 (^NSEI)</option>
+      <option value="^BSESN">SENSEX (^BSESN)</option>
+      <option value="^NSEBANK">BANK NIFTY (^NSEBANK)</option>
+    </select>
+    <select id="selRange" onchange="loadAll(true)">
+      <option value="1y">1 Year</option>
+      <option value="2y" selected>2 Years</option>
+      <option value="5y">5 Years</option>
+    </select>
+    <select id="selObj" onchange="saveObj()">
+      <option value="risk_adjusted">Objective: Risk-Adjusted</option>
+      <option value="low_drawdown">Objective: Low Drawdown</option>
+    </select>
+    <button class="btn pri" onclick="loadAll(true)">↻ Run 20-Strategy Lab</button>
+    <a class="btn" href="/options.html">⚡ Options Scalp Lab</a>
+    <a class="btn" href="/">🏠 Market Lab</a>
+    <a class="btn" href="http://20.244.48.250:8860" target="_blank">📈 MWS Charts</a>
+  </div>
+</div>
+
+<div class="wrap">
+  <!-- Data Source Health & Frozen-Policy Architecture Strip -->
+  <div class="card">
+    <div class="chead">
+      <h3>📡 Live Data Source Health &amp; Frozen-Policy Learning Loop</h3>
+      <span class="pill" id="healthTs">—</span>
+    </div>
+    <div class="cbody">
+      <div class="feed-bar" id="healthBar" style="margin-bottom:10px"></div>
+      <div class="loop-bar">
+        <div class="loop-step"><b>09:15–15:30 · Frozen Policy Live</b>Deterministic rules only — zero mid-day model mutation. Every trade &amp; rejected shadow signal logged.</div>
+        <div class="loop-step"><b>15:30–16:00 · Outcome Logging</b>Auto-compute Net PnL (after charges), MAE/MFE, Mistake Tags &amp; Regime labels.</div>
+        <div class="loop-step"><b>16:00–18:00 · Offline Research</b>Run all 20 Parallel Classroom strategies, ML/RL online updates, Drift check &amp; Monte Carlo.</div>
+        <div class="loop-step"><b>18:00–09:00 · Promotion Gate</b>Challenger replaces Champion ONLY if 6/6 strict OOS, Sharpe, Drawdown &amp; Drift gates pass.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top KPIs: Champion, Challenger, Deflated Sharpe, Monte Carlo Stress Test -->
+  <div class="kpi-row">
+    <div class="kpi"><div class="lbl">🏆 Current Champion</div><div class="val up" id="kChamp">—</div><div class="sub" id="kChampSub">—</div></div>
+    <div class="kpi"><div class="lbl">⚔️ Top Challenger</div><div class="val" id="kChall">—</div><div class="sub" id="kChallSub">—</div></div>
+    <div class="kpi"><div class="lbl">🛡️ Promotion Gate</div><div class="val" id="kGate">—</div><div class="sub" id="kGateSub">—</div></div>
+    <div class="kpi"><div class="lbl">📉 Concept Drift</div><div class="val" id="kDrift">—</div><div class="sub" id="kDriftSub">—</div></div>
+    <div class="kpi"><div class="lbl">🎲 Monte Carlo 95% Max DD</div><div class="val dn" id="kMcDd">—</div><div class="sub" id="kMcSub">400 resampled equity paths</div></div>
+    <div class="kpi"><div class="lbl">🧪 Deflated Sharpe Prob</div><div class="val am" id="kDsr">—</div><div class="sub">Adjusted for N=20 trials</div></div>
+  </div>
+
+  <!-- 20-Strategy Parallel Classroom Leaderboard + Regime Scorecard -->
+  <div class="card">
+    <div class="chead">
+      <h3>🏫 Parallel Classroom — All 20 Strategies (Shared Data · Regime Scorecard · Deflated Sharpe)</h3>
+      <span class="pill g">1-Pass Shared Features · Zero Look-Ahead</span>
+    </div>
+    <div class="cbody tbl-wrap" style="padding:0">
+      <table>
+        <thead>
+          <tr>
+            <th>Strategy</th><th>Type</th><th>Return%</th><th>Sharpe</th><th>Deflated%</th>
+            <th>Max DD%</th><th>Win%</th><th>PF</th><th>Trades</th><th>High-Conv WR</th>
+            <th>Bull%</th><th>Bear%</th><th>Sideways%</th><th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="lbBody"><tr><td colspan="14" style="text-align:center;color:var(--mut);padding:16px">Running 20 strategies…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Promotion Gate + RL Reward Hacking Demo -->
+  <div class="grid2">
+    <div class="card">
+      <div class="chead">
+        <h3>🚦 Champion vs Challenger Promotion Gate</h3>
+        <span class="pill" id="gatePill">—</span>
+      </div>
+      <div class="cbody">
+        <div id="gateSummary" style="font-size:12px;color:var(--mut)">Evaluating top challenger against current champion…</div>
+        <div class="chk-grid" id="gateChecks"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="chead">
+        <h3>⚠️ RL Reward Hacking Demo (Double-DQN: Raw PnL vs Risk-Adjusted)</h3>
+        <span class="pill p">Educational Proof</span>
+      </div>
+      <div class="cbody">
+        <div style="font-size:11px;color:var(--mut);margin-bottom:8px">Comparing the exact same Double-DQN agent trained with <b>Raw PnL</b> (encourages gambling/overtrading) vs <b>Risk-Adjusted Reward</b> (penalizes drawdown &amp; fees):</div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>DDQN Reward Mode</th><th>Trades</th><th>Return%</th><th>Max DD%</th><th>Sharpe</th><th>Fees</th></tr></thead>
+            <tbody id="rhBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mistake Taxonomy + Counterfactual Engine ("Alternative Reality") -->
+  <div class="grid2">
+    <div class="card">
+      <div class="chead">
+        <h3>🔍 Trade Journal &amp; Mistake Taxonomy (MAE / MFE Auto-Tagging)</h3>
+        <span class="pill r">Costliest Mistakes</span>
+      </div>
+      <div class="cbody">
+        <div id="mistakeSummary" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"></div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Entry → Exit</th><th>Side</th><th>PnL%</th><th>MAE / MFE</th><th>Mistake Tag</th><th>Lesson</th></tr></thead>
+            <tbody id="mistakeBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="chead">
+        <h3>🔀 Counterfactual Engine ("What If I Had Done X?")</h3>
+        <span class="pill b" id="cfTradeLbl">Latest Losing Trade</span>
+      </div>
+      <div class="cbody">
+        <div id="cfHeader" style="font-size:12px;margin-bottom:8px;color:var(--mut)">—</div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Alternative Reality Variant</th><th>Simulated PnL</th><th>Delta vs Actual</th></tr></thead>
+            <tbody id="cfBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Strict-Causality Replay Engine (1x / 10x / 100x / Instant) -->
+  <div class="card">
+    <div class="chead">
+      <h3>⏪ Strict-Causality Replay Engine (Time Compression: 1x / 10x / 100x / Instant)</h3>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+        <select id="rpStrat"></select>
+        <button class="btn" onclick="loadReplay()">Load Replay</button>
+        <button class="btn on" id="btnRpPlay" onclick="toggleReplay()">▶ Play</button>
+        <select id="rpSpeed">
+          <option value="600">1x (Slow)</option>
+          <option value="120" selected>10x</option>
+          <option value="25">100x (Fast)</option>
+          <option value="1">Instant</option>
+        </select>
+      </div>
+    </div>
+    <div class="cbody">
+      <canvas id="rpCanvas" width="1200" height="200"></canvas>
+      <div style="display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap">
+        <input type="range" id="rpSlider" min="0" max="0" value="0" style="flex:1" oninput="setReplayCursor(+this.value)"/>
+        <span class="pill" id="rpStatus">0 / 0</span>
+      </div>
+      <div class="rp-box" id="rpLog" style="font-size:12px;color:var(--mut)">Click "Load Replay" to step candle-by-candle with zero future leakage.</div>
+    </div>
+  </div>
+
+  <!-- Shadow Mode (Zero-Capital Rejected Signals) -->
+  <div class="card">
+    <div class="chead">
+      <h3>👻 Shadow Mode — Rejected Live Signals (₹0 Capital Learning)</h3>
+      <span class="pill" id="shCnt">0 Logged</span>
+    </div>
+    <div class="cbody tbl-wrap" style="padding:0">
+      <table>
+        <thead><tr><th>Date/Time</th><th>Index</th><th>Side / Strike</th><th>Price</th><th>Score</th><th>Reject Reason (Filter)</th></tr></thead>
+        <tbody id="shBody"><tr><td colspan="6" style="text-align:center;color:var(--mut);padding:12px">Rejected Auto-Buy signals (Premium Trap, Lunch Chop, Cooldown) will appear here during live market.</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = (v, d=2) => (v===null||v===undefined||isNaN(v)) ? "—" : Number(v).toLocaleString("en-IN",{minimumFractionDigits:d,maximumFractionDigits:d});
+function esc(v){return String(v||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+
+async function postJson(url, body){
+  const r = await fetch(url, {method:"POST", headers:{"Content-Type":"application/json","X-Requested-With":"marketlab"}, body:JSON.stringify(body)});
+  return r.json();
+}
+
+let LAB = null;
+let RP_FRAMES = [];
+let RP_IDX = 0;
+let RP_TIMER = null;
+
+async function loadAll(force=false){
+  const sym = $("selSym").value;
+  const rng = $("selRange").value;
+  $("labBars").textContent = "Computing 20 strategies…";
+  try{
+    const r = await fetch(`/api/ai/overview?symbol=${encodeURIComponent(sym)}&range=${encodeURIComponent(rng)}${force?"&force=1":""}`);
+    const d = await r.json();
+    if(d.status !== "ok"){ $("labBars").textContent = d.error || "Error"; return; }
+    LAB = d;
+    renderLab(d);
+  }catch(e){ $("labBars").textContent = "Load failed"; }
+}
+
+function renderLab(d){
+  $("labRegime").textContent = "Regime: " + (d.current_regime || "—").toUpperCase();
+  $("labBars").textContent = `${d.symbol} · ${d.bars} bars (${d.range}) · ${d.updated_ist}`;
+  $("selObj").value = d.objective || "risk_adjusted";
+
+  // Health Bar
+  const h = d.health || {};
+  $("healthTs").textContent = "Health @ " + (h.ts_ist || "—");
+  const feeds = h.feeds || {};
+  $("healthBar").innerHTML = Object.entries(feeds).map(([k,v]) => {
+    const col = v.ok === true ? "up" : v.ok === false ? "dn" : "am";
+    const dot = v.ok === true ? "🟢" : v.ok === false ? "🔴" : "🟡";
+    return `<div class="feed-chip">${dot} <b>${esc(k)}</b>: <span class="${col}">${esc(v.note)}</span></div>`;
+  }).join("");
+
+  // KPIs
+  const ch = d.champion || {}, tc = d.top_challenger || {}, pg = d.promotion_gate || {}, dr = d.drift || {}, mc = d.monte_carlo || {};
+  $("kChamp").textContent = ch.name || "—";
+  $("kChampSub").textContent = `Ret ${ch.total_return_pct>=0?"+":""}${ch.total_return_pct}% · Sharpe ${ch.sharpe} · DD ${ch.max_drawdown_pct}%`;
+  $("kChall").textContent = tc.name || "—";
+  $("kChallSub").textContent = `Ret ${tc.total_return_pct>=0?"+":""}${tc.total_return_pct}% · Sharpe ${tc.sharpe} · DD ${tc.max_drawdown_pct}%`;
+  $("kGate").textContent = pg.can_promote ? "READY TO PROMOTE" : `HOLD (${pg.passed_count}/${pg.total_checks})`;
+  $("kGate").className = "val " + (pg.can_promote ? "up" : "am");
+  $("kGateSub").textContent = pg.can_promote ? "All 6 OOS/Risk checks passed" : "Strict anti-overfit gate active";
+  $("kDrift").textContent = dr.status || "—";
+  $("kDrift").className = "val " + (dr.drift_detected ? "dn" : "up");
+  $("kDriftSub").textContent = dr.note || "—";
+  $("kMcDd").textContent = mc.sims ? `${mc.p95_max_dd_pct}%` : "—";
+  $("kMcSub").textContent = mc.sims ? `Prob(DD≥20%): ${mc.prob_20pct_dd}% · Med Ret ${mc.median_return_pct}%` : "Need 5+ trades";
+  $("kDsr").textContent = `${ch.deflated_sharpe_prob || 0}%`;
+
+  // Populate Replay strategy dropdown once
+  const rpSel = $("rpStrat");
+  if(!rpSel.options.length){
+    (d.leaderboard||[]).forEach(x => {
+      const o = document.createElement("option");
+      o.value = x.id; o.textContent = x.name;
+      if(x.is_champion) o.selected = true;
+      rpSel.appendChild(o);
+    });
+  }
+
+  // 20-Strategy Leaderboard
+  $("lbBody").innerHTML = (d.leaderboard||[]).map(x => `<tr class="${x.is_champion?'champ':''}">
+    <td><b>${esc(x.name)}</b> ${x.is_champion?'<span class="pill g">CHAMPION</span>':''}</td>
+    <td><span class="pill">${esc(x.type)}</span></td>
+    <td class="${x.total_return_pct>=0?'up':'dn'}"><b>${x.total_return_pct>=0?'+':''}${fmt(x.total_return_pct)}%</b></td>
+    <td><b>${fmt(x.sharpe)}</b></td>
+    <td class="${x.deflated_sharpe_prob>=70?'up':x.deflated_sharpe_prob>=40?'am':'dn'}">${x.deflated_sharpe_prob}%</td>
+    <td class="dn">${fmt(x.max_drawdown_pct)}%</td>
+    <td>${fmt(x.win_rate_pct,1)}%</td>
+    <td>${fmt(x.profit_factor)}</td>
+    <td>${x.trade_count}</td>
+    <td>${fmt(x.high_conv_wr,1)}%</td>
+    <td class="${x.regime_returns.bull>=0?'up':'dn'}">${x.regime_returns.bull>=0?'+':''}${fmt(x.regime_returns.bull,1)}%</td>
+    <td class="${x.regime_returns.bear>=0?'up':'dn'}">${x.regime_returns.bear>=0?'+':''}${fmt(x.regime_returns.bear,1)}%</td>
+    <td class="${x.regime_returns.sideways>=0?'up':'dn'}">${x.regime_returns.sideways>=0?'+':''}${fmt(x.regime_returns.sideways,1)}%</td>
+    <td>${x.is_champion ? '<span style="color:var(--mut)">Active</span>' : `<button class="btn" style="padding:3px 7px;font-size:10px" onclick="setChampion('${x.id}')">Set Champion</button>`}</td>
+  </tr>`).join("");
+
+  // Promotion Gate Checks
+  $("gatePill").textContent = pg.can_promote ? "PASS" : `${pg.passed_count}/${pg.total_checks} PASSED`;
+  $("gatePill").className = "pill " + (pg.can_promote ? "g" : "a");
+  $("gateSummary").innerHTML = `Comparing Challenger <b>${esc(tc.name)}</b> (Sharpe ${tc.sharpe}) vs Champion <b>${esc(ch.name)}</b> (Sharpe ${ch.sharpe}):`;
+  $("gateChecks").innerHTML = Object.entries(pg.checks||{}).map(([k,v]) =>
+    `<div class="chk ${v?'ok':'no'}">${v?'✅':'❌'} ${esc(k.replace(/_/g,' '))}</div>`
+  ).join("");
+
+  // RL Reward Hacking Demo
+  const rh = d.reward_hacking_demo || {};
+  const r1 = rh.raw_pnl_agent || {}, r2 = rh.risk_adjusted_agent || {};
+  $("rhBody").innerHTML = `
+    <tr><td><b>❌ Raw PnL Only (Unconstrained)</b></td><td>${r1.trades||0}</td><td class="${(r1.return_pct||0)>=0?'up':'dn'}">${fmt(r1.return_pct)}%</td><td class="dn">${fmt(r1.max_dd_pct)}%</td><td>${fmt(r1.sharpe)}</td><td>₹${fmt(r1.fees,0)}</td></tr>
+    <tr><td><b>✅ Risk-Adjusted (DD + Fee Penalty)</b></td><td>${r2.trades||0}</td><td class="${(r2.return_pct||0)>=0?'up':'dn'}">${fmt(r2.return_pct)}%</td><td class="dn">${fmt(r2.max_dd_pct)}%</td><td>${fmt(r2.sharpe)}</td><td>₹${fmt(r2.fees,0)}</td></tr>
+  `;
+
+  // Mistakes
+  const ms = d.mistakes || {};
+  $("mistakeSummary").innerHTML = (ms.by_mistake||[]).map(m =>
+    `<span class="pill ${m.total_pnl<0?'r':'g'}">${esc(m.tag)}: ${m.count}× (₹${fmt(m.total_pnl,0)})</span>`
+  ).join("") || '<span style="color:var(--mut)">No mistake tags yet.</span>';
+  $("mistakeBody").innerHTML = (ms.tagged_trades||[]).slice(0,10).map(t => `<tr>
+    <td>${esc(t.entry_t)} → ${esc(t.exit_t)}</td>
+    <td><span class="pill ${t.side==='BUY'?'g':'r'}">${t.side}</span></td>
+    <td class="${t.pnl_pct>=0?'up':'dn'}">${t.pnl_pct>=0?'+':''}${fmt(t.pnl_pct)}%</td>
+    <td><span class="dn">${fmt(t.mae_pct,1)}%</span> / <span class="up">+${fmt(t.mfe_pct,1)}%</span></td>
+    <td>${(t.mistake_tags||[]).map(g=>`<span class="pill a">${esc(g)}</span>`).join(" ")}</td>
+    <td style="white-space:normal;max-width:240px;color:var(--mut)">${esc(t.lesson)}</td>
+  </tr>`).join("") || '<tr><td colspan="6" style="text-align:center;color:var(--mut)">No trades yet.</td></tr>';
+
+  // Counterfactuals
+  const cf = d.counterfactual || {};
+  if(cf.trade){
+    const tr = cf.trade;
+    $("cfTradeLbl").textContent = `Trade #${tr.id} (${tr.side} @ ${tr.entry_price})`;
+    $("cfHeader").innerHTML = `Actual Outcome: <b class="${tr.pnl>=0?'up':'dn'}">₹${fmt(tr.pnl,0)} (${tr.pnl_pct>=0?'+':''}${tr.pnl_pct}%)</b> · Exit: <b>${esc(tr.exit_reason)}</b> (${esc(tr.entry_t)} → ${esc(tr.exit_t)})`;
+    $("cfBody").innerHTML = (cf.variants||[]).map(v => `<tr>
+      <td><b>${esc(v.variant)}</b></td>
+      <td class="${v.pnl>=0?'up':'dn'}">₹${fmt(v.pnl,0)}</td>
+      <td class="${v.delta_vs_actual>=0?'up':'dn'}">${v.delta_vs_actual>=0?'✅ +':'❌ '}₹${fmt(v.delta_vs_actual,0)}</td>
+    </tr>`).join("");
+  }
+
+  // Shadow signals
+  const sh = d.shadow_signals || [];
+  $("shCnt").textContent = `${sh.length} Logged`;
+  if(sh.length){
+    $("shBody").innerHTML = sh.map(x => `<tr>
+      <td>${esc(x.day)} ${esc(x.time_ist)}</td><td>${esc(x.index_name)}</td>
+      <td><b>${esc(x.direction)} ${x.strike}</b></td><td>₹${fmt(x.entry_price)}</td>
+      <td>${fmt(x.score,0)}</td><td style="color:var(--a)">${esc(x.reject_reason)}</td>
+    </tr>`).join("");
+  }
+}
+
+async function saveObj(){
+  await postJson("/api/ai/config", {objective: $("selObj").value});
+  loadAll(true);
+}
+async function setChampion(id){
+  await postJson("/api/ai/config", {champion_id: id});
+  loadAll(true);
+}
+
+async function loadReplay(){
+  stopReplay();
+  const sym = $("selSym").value, strat = $("rpStrat").value;
+  $("rpLog").textContent = "Loading strict-causality replay stream…";
+  const r = await fetch(`/api/ai/replay?symbol=${encodeURIComponent(sym)}&range=1y&strategy=${encodeURIComponent(strat)}`);
+  const d = await r.json();
+  if(d.status !== "ok"){ $("rpLog").textContent = d.error || "Replay error"; return; }
+  RP_FRAMES = d.frames || [];
+  $("rpSlider").max = Math.max(0, RP_FRAMES.length - 1);
+  setReplayCursor(Math.min(25, RP_FRAMES.length - 1));
+}
+
+function setReplayCursor(idx){
+  RP_IDX = Math.max(0, Math.min(RP_FRAMES.length - 1, idx));
+  $("rpSlider").value = RP_IDX;
+  $("rpStatus").textContent = `${RP_IDX + 1} / ${RP_FRAMES.length}`;
+  drawReplay();
+}
+
+function drawReplay(){
+  const cv = $("rpCanvas"), ctx = cv.getContext("2d");
+  ctx.clearRect(0,0,cv.width,cv.height);
+  if(!RP_FRAMES.length) return;
+  const vis = RP_FRAMES.slice(Math.max(0, RP_IDX - 90), RP_IDX + 1);
+  const lo = Math.min(...vis.map(x=>x.l)), hi = Math.max(...vis.map(x=>x.h)), span = Math.max(hi - lo, 1);
+  const w = cv.width, h = cv.height, step = w / Math.max(vis.length, 1);
+  const yOf = p => h - 16 - ((p - lo) / span) * (h - 32);
+
+  // Price line + EMA9/EMA21
+  ctx.strokeStyle = "#3b82f6"; ctx.lineWidth = 2; ctx.beginPath();
+  vis.forEach((f,k)=>{ const x=k*step+step/2, y=yOf(f.c); k?ctx.lineTo(x,y):ctx.moveTo(x,y); }); ctx.stroke();
+  ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 1; ctx.beginPath();
+  vis.forEach((f,k)=>{ const x=k*step+step/2, y=yOf(f.ema21); k?ctx.lineTo(x,y):ctx.moveTo(x,y); }); ctx.stroke();
+
+  // Entry/Exit markers
+  vis.forEach((f,k)=>{
+    (f.events||[]).forEach(ev=>{
+      const x=k*step+step/2, y=yOf(f.c);
+      ctx.fillStyle = ev.event==="ENTRY" ? (ev.side==="BUY"?"#10b981":"#ef4444") : "#fbbf24";
+      ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI*2); ctx.fill();
+    });
+  });
+
+  const cur = RP_FRAMES[RP_IDX];
+  const evTxt = (cur.events||[]).map(e => e.event==="ENTRY" ? `🟢 ENTRY ${e.side} @ ${e.entry_price} (${e.entry_reason})` : `🟡 EXIT @ ${e.exit_price} (${e.exit_reason}, PnL ${e.pnl_pct>=0?'+':''}${e.pnl_pct}%)`).join(" | ");
+  $("rpLog").innerHTML = `<b>${esc(cur.t)}</b> · Close <b>${cur.c}</b> · RSI ${cur.rsi} · Regime <span class="pill">${esc(cur.regime)}</span> ${evTxt ? '<div style="margin-top:4px;color:#34d399">'+esc(evTxt)+'</div>' : ''}`;
+}
+
+function toggleReplay(){
+  if(RP_TIMER){ stopReplay(); return; }
+  if(!RP_FRAMES.length){ loadReplay(); return; }
+  $("btnRpPlay").textContent = "⏸ Pause";
+  const spd = +$("rpSpeed").value;
+  if(spd === 1){ setReplayCursor(RP_FRAMES.length - 1); stopReplay(); return; }
+  RP_TIMER = setInterval(() => {
+    if(RP_IDX >= RP_FRAMES.length - 1){ stopReplay(); return; }
+    setReplayCursor(RP_IDX + 1);
+  }, spd);
+}
+function stopReplay(){
+  if(RP_TIMER){ clearInterval(RP_TIMER); RP_TIMER = null; }
+  $("btnRpPlay").textContent = "▶ Play";
+}
+
+loadAll(false);
+</script>
+</body>
+</html>
