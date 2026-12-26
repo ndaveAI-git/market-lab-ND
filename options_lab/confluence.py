@@ -38,7 +38,7 @@ def _read_market_lab_breadth() -> dict:
     return {"sm_bull": round(sm_bull, 1), "sector_bull": round(sector_bull, 1), "notes": note_parts}
 
 
-def evaluate_confluence(chain_data: dict, sl_pct: float = 12.0, t1_pct: float = 15.0, t2_pct: float = 25.0) -> dict:
+def evaluate_confluence(chain_data: dict, sl_pct: float = 12.0, t1_pct: float = 15.0, t2_pct: float = 25.0, top10: dict = None, macro: dict = None) -> dict:
     """Score bullish/bearish momentum, run anti-trap checks, pick best ATM/1-ITM strike, and draft AI insight."""
     spot = float(chain_data.get("spot") or 0.0)
     spot_chg_pct = float(chain_data.get("spot_chg_pct") or 0.0)
@@ -53,11 +53,31 @@ def evaluate_confluence(chain_data: dict, sl_pct: float = 12.0, t1_pct: float = 
     zg_flip = float(metrics.get("zero_gamma_flip") or spot)
 
     ml = _read_market_lab_breadth()
+    t10 = top10 or {}
+    mac = macro or {}
 
     # Directional scores (0-100 where >50 = bullish CE bias, <50 = bearish PE bias)
     oi_score = _clamp(50.0 + (pcr - 1.0) * 65.0)
-    sm_score = ml["sm_bull"] if ml["notes"] else _clamp(50.0 + spot_chg_pct * 30.0)
-    sec_score = ml["sector_bull"] if ml["notes"] else _clamp(50.0 + spot_chg_pct * 25.0)
+
+    # Real NIFTY Top-10 Weighted Breadth (replaces broken upstream SM/SX fallback)
+    if t10.get("loaded", 0) >= 5:
+        g_cnt = int(t10.get("green_count") or 0)
+        tot_l = max(1, int(t10.get("loaded") or 10))
+        w_mv = float(t10.get("weighted_move_pct") or 0.0)
+        sm_score = _clamp(0.55 * (g_cnt / tot_l * 100.0) + 0.45 * _clamp(50.0 + w_mv * 28.0))
+        ml["notes"].append(f"Top-10 Breadth: {g_cnt}/{tot_l} green ({w_mv:+.2f}%)")
+    else:
+        sm_score = ml["sm_bull"] if ml["notes"] else _clamp(50.0 + spot_chg_pct * 30.0)
+
+    # Real Global/Macro Mood Flow
+    g_tot = int(mac.get("global_total") or 0)
+    if g_tot >= 3:
+        g_up = int(mac.get("global_up") or 0)
+        g_dn = int(mac.get("global_down") or 0)
+        sec_score = _clamp(50.0 + ((g_up - g_dn) / g_tot) * 45.0)
+        ml["notes"].append(f"Global Mood: {mac.get('global_mood', 'MIXED')} ({g_up}↑/{g_dn}↓)")
+    else:
+        sec_score = ml["sector_bull"] if ml["notes"] else _clamp(50.0 + spot_chg_pct * 25.0)
     gex_bias = 62.0 if spot >= zg_flip else 38.0
     if net_gex > 0 and spot >= zg_flip:
         gex_bias = _clamp(gex_bias + 12.0)

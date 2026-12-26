@@ -126,15 +126,53 @@ def get_settings() -> dict:
             c.close()
 
 
+_NUMERIC_BOUNDS = {
+    "starting_capital": (float, 10000.0, 100000000.0),
+    "score_threshold": (float, 50.0, 98.0),
+    "default_lots": (int, 1, 50),
+    "max_trades_per_day": (int, 1, 30),
+    "max_daily_loss": (float, 500.0, 500000.0),
+    "sl_pct": (float, 2.0, 60.0),
+    "target1_pct": (float, 3.0, 150.0),
+    "target2_pct": (float, 5.0, 300.0),
+    "trailing_be_pct": (float, 2.0, 100.0),
+    "cooldown_mins": (int, 0, 120),
+    "brokerage_per_order": (float, 0.0, 200.0),
+}
+
+
+def _sanitize_setting(k: str, v):
+    if k in _NUMERIC_BOUNDS:
+        typ, lo, hi = _NUMERIC_BOUNDS[k]
+        try:
+            val = typ(float(v)) if typ is int else typ(v)
+        except (TypeError, ValueError):
+            return None
+        return max(lo, min(hi, val))
+    if k == "auto_buy":
+        if isinstance(v, bool):
+            return v
+        if isinstance(v, str):
+            return v.strip().lower() in ("1", "true", "yes", "on")
+        return bool(v)
+    if k in ("custom_stocks", "custom_macro"):
+        return v if isinstance(v, list) else None
+    if k in ("telegram_bot_token", "telegram_chat_id"):
+        return str(v or "").strip()
+    return None
+
+
 def update_settings(updates: dict) -> dict:
     init_db()
     allowed = set(DEFAULT_SETTINGS.keys())
     with _LOCK:
         c = _conn()
         try:
-            for k, v in updates.items():
+            for k, v in (updates or {}).items():
                 if k in allowed:
-                    c.execute("INSERT OR REPLACE INTO settings(k, v) VALUES (?, ?)", (k, json.dumps(v)))
+                    clean_v = _sanitize_setting(k, v)
+                    if clean_v is not None:
+                        c.execute("INSERT OR REPLACE INTO settings(k, v) VALUES (?, ?)", (k, json.dumps(clean_v)))
             c.commit()
         finally:
             c.close()

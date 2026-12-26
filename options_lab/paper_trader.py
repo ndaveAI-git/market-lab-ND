@@ -47,6 +47,8 @@ def get_account_summary() -> dict:
             closed_all = c.execute("SELECT net_pnl, gross_pnl, total_charges FROM paper_trades WHERE status='CLOSED'").fetchall()
             realized_net = round(sum(float(r["net_pnl"] or 0) for r in closed_all), 2)
             total_charges = round(sum(float(r["total_charges"] or 0) for r in closed_all), 2)
+            open_all = c.execute("SELECT entry_price, qty FROM paper_trades WHERE status='OPEN'").fetchall()
+            used_margin = round(sum(float(r["entry_price"] or 0) * int(r["qty"] or 0) for r in open_all), 2)
 
             today_rows = c.execute("SELECT status, net_pnl, exit_ts, exit_reason FROM paper_trades WHERE day=?", (today,)).fetchall()
             trades_today = len(today_rows)
@@ -69,7 +71,8 @@ def get_account_summary() -> dict:
     starting = float(st.get("starting_capital", 500000.0))
     return {
         "starting_capital": starting,
-        "available_capital": round(starting + realized_net, 2),
+        "used_margin": used_margin,
+        "available_capital": round(max(0.0, starting + realized_net - used_margin), 2),
         "realized_net_pnl": realized_net,
         "total_charges_paid": total_charges,
         "today_net_pnl": today_net,
@@ -218,6 +221,13 @@ def manage_open_trades(index_name: str, chain_data: dict):
     for t in opens:
         tok = str(t["token"] or "")
         q = quote_map.get(tok)
+        if not q and tok:
+            # Fallback: fetch live quote even if strike moved outside ATM±10 or is on another expiry!
+            try:
+                from options_lab import angel_options as AO
+                q = AO.fetch_single_quote(t["exchange"], tok)
+            except Exception:
+                q = None
         if not q:
             continue
         bid = float(q.get("bid") or 0.0)

@@ -20,6 +20,7 @@ IST = ZoneInfo("Asia/Kolkata")
 _STATE_LOCK = threading.Lock()
 _CACHE = {"NIFTY": None, "SENSEX": None}
 _PREV_OI = {"NIFTY": {}, "SENSEX": {}}
+_PREV_OI_DAY = {"NIFTY": "", "SENSEX": ""}
 _LAST_LOG_MIN = {"NIFTY": "", "SENSEX": ""}
 _STARTED = False
 
@@ -37,7 +38,7 @@ def refresh_index(index_name: str, expiry: str = None, allow_auto: bool = False)
     if data.get("status") != "ok":
         return data
 
-    if not _PREV_OI.get(idx):
+    if _PREV_OI_DAY.get(idx) != data.get("day") or not _PREV_OI.get(idx):
         m = {}
         for r in data.get("chain") or []:
             for side in ("ce", "pe"):
@@ -45,13 +46,18 @@ def refresh_index(index_name: str, expiry: str = None, allow_auto: bool = False)
                 if it.get("token"):
                     m[str(it["token"])] = int(it.get("oi") or 0)
         _PREV_OI[idx] = m
+        _PREV_OI_DAY[idx] = data.get("day", "")
 
     st = ST.get_settings()
+    t10_snap = T10.get_top10_snapshot(nifty_spot=float(data.get("spot") or 25000.0), extra_stocks=st.get("custom_stocks") or [], force=False)
+    mac_snap = MI.get_macro_snapshot(extra_symbols=st.get("custom_macro") or [], force=False)
     conf = CF.evaluate_confluence(
         data,
         sl_pct=float(st.get("sl_pct", 12.0)),
         t1_pct=float(st.get("target1_pct", 15.0)),
         t2_pct=float(st.get("target2_pct", 25.0)),
+        top10=t10_snap,
+        macro=mac_snap,
     )
     data["confluence"] = conf
     data["best_strike"] = conf.get("best_strike")
@@ -162,9 +168,25 @@ def get_news(query: str) -> dict:
 def handle_post(path: str, body: dict) -> dict:
     if path == "/api/opt/trade/buy":
         idx = (body.get("index") or "NIFTY").upper()
-        lots = max(1, int(body.get("lots") or 1))
+        lots = max(1, min(50, int(body.get("lots") or 1)))
         st_data = get_live_state(idx)
-        strike_info = body.get("strike_info") or st_data.get("best_strike")
+        # Always resolve entry price server-side (never trust client-supplied prices)
+        req_si = body.get("strike_info") or {}
+        req_tok = str(req_si.get("token") or "")
+        strike_info = None
+        if req_tok:
+            for r in st_data.get("chain") or []:
+                for side in ("ce", "pe"):
+                    it = r.get(side) or {}
+                    if str(it.get("token")) == req_tok:
+                        strike_info = {
+                            "symbol": it["symbol"], "token": it["token"], "exchange": it["exchange"],
+                            "opt_type": side.upper(), "strike": r["strike"], "expiry": st_data.get("expiry", ""),
+                            "ltp": it.get("ltp", 0.0), "bid": it.get("bid", 0.0), "ask": it.get("ask", 0.0),
+                        }
+                        break
+        if not strike_info:
+            strike_info = st_data.get("best_strike")
         if not strike_info:
             return {"ok": False, "error": "No strike available."}
         strike_info = dict(strike_info)
@@ -181,18 +203,23 @@ def handle_post(path: str, body: dict) -> dict:
         )
     if path == "/api/opt/trade/close":
         tid = int(body.get("trade_id") or 0)
-        exit_px = float(body.get("exit_price") or 0)
+        # Always resolve live server-side Bid/LTP (ignore client-supplied fake exit_price)
+        exit_px = 0.0
+        opens = [t for t in PT.list_trades(50) if t["id"] == tid and t["status"] == "OPEN"]
+        if not opens:
+            return {"ok": False, "error": "Open trade not found."}
+        tr = opens[0]
+        st_data = get_live_state(tr["index_name"])
+        for r in st_data.get("chain") or []:
+            for side in ("ce", "pe"):
+                it = r.get(side) or {}
+                if str(it.get("token")) == str(tr.get("token")):
+                    exit_px = float(it.get("bid") or it.get("ltp") or 0)
+        if exit_px <= 0 and tr.get("token"):
+            sq = AO.fetch_single_quote(tr.get("exchange"), tr.get("token"))
+            exit_px = float(sq.get("bid") or sq.get("ltp") or 0)
         if exit_px <= 0:
-            opens = [t for t in PT.list_trades(50) if t["id"] == tid]
-            if opens:
-                st_data = get_live_state(opens[0]["index_name"])
-                for r in st_data.get("chain") or []:
-                    for side in ("ce", "pe"):
-                        it = r.get(side) or {}
-                        if str(it.get("token")) == str(opens[0].get("token")):
-                            exit_px = float(it.get("bid") or it.get("ltp") or 0)
-        if exit_px <= 0:
-            return {"ok": False, "error": "Exit price unavailable."}
+            return {"ok": False, "error": "Live exit price unavailable from broker feed."}
         return PT.close_paper_trade(tid, exit_px, body.get("reason") or "MANUAL_EXIT")
     if path == "/api/opt/settings":
         return {"ok": True, "settings": ST.update_settings(body or {})}

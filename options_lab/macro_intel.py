@@ -55,7 +55,7 @@ def _fetch_yf_ohlc(sym: str, timeout: int = 8) -> dict:
         price = meta.get("regularMarketPrice")
         if price is None:
             price = closes[last_i]
-        prev_close = meta.get("chartPreviousClose") or meta.get("previousClose") or closes[prev_i]
+        prev_close = closes[prev_i] if len(valid_idx) >= 2 else (meta.get("previousClose") or meta.get("chartPreviousClose"))
         if price is None or not prev_close:
             return {"ok": False}
 

@@ -25,7 +25,7 @@ STOCK_ALIASES = {
     "RELIANCE": "RELIANCE", "RIL": "RELIANCE",
     "BHARTI AIRTEL": "BHARTIARTL", "AIRTEL": "BHARTIARTL",
     "LARSEN": "LT", "L&T": "LT",
-    "STATE BANK": "SBIN", "SBI ": "SBIN",
+    "STATE BANK": "SBIN", "SBI": "SBIN",
     "INFOSYS": "INFY", "INFY": "INFY",
     "AXIS BANK": "AXISBANK",
     "KOTAK": "KOTAKBANK",
@@ -56,7 +56,7 @@ STOCK_ALIASES = {
     "GRASIM": "GRASIM",
     "DR REDDY": "DRREDDY",
     "CIPLA": "CIPLA",
-    "DIVI": "DIVISLAB",
+    "DIVIS LAB": "DIVISLAB", "DIVISLAB": "DIVISLAB",
     "INDUSIND": "INDUSINDBK",
     "TRENT": "TRENT",
     "BEL": "BEL", "BHARAT ELECTRONICS": "BEL",
@@ -91,7 +91,7 @@ BULLISH_KW = [
 ]
 
 BEARISH_KW = [
-    ("sebi", 30), ("penalty", 30), ("show-cause", 35), ("raid", 40), ("ed ", 35), ("probe", 32), ("fraud", 45),
+    ("sebi", 30), ("penalty", 30), ("show-cause", 35), ("raid", 40), ("ed", 35), ("probe", 32), ("fraud", 45),
     ("form 483", 38), ("import alert", 42), ("warning letter", 38), ("usfda observation", 35),
     ("profit falls", 30), ("profit drops", 30), ("net loss", 35), ("misses estimate", 35), ("guidance cut", 35),
     ("downgrade", 30), ("target cut", 28), ("underperform", 25),
@@ -105,10 +105,23 @@ NOISE_KW = [
 ]
 
 
+_ALIAS_PATTERNS = [
+    (re.compile(r"(?<![A-Z0-9])" + re.escape(alias.strip()) + r"(?![A-Z0-9])", re.IGNORECASE), sym)
+    for alias, sym in STOCK_ALIASES.items()
+]
+_BULL_PATTERNS = [
+    (re.compile(r"(?<![a-z0-9])" + re.escape(kw.strip()) + r"(?![a-z0-9])", re.IGNORECASE), kw, pts)
+    for kw, pts in BULLISH_KW
+]
+_BEAR_PATTERNS = [
+    (re.compile(r"(?<![a-z0-9])" + re.escape(kw.strip()) + r"(?![a-z0-9])", re.IGNORECASE), kw, pts)
+    for kw, pts in BEARISH_KW
+]
+
+
 def _match_symbol(title: str) -> str:
-    up = " " + title.upper() + " "
-    for alias, sym in STOCK_ALIASES.items():
-        if alias in up:
+    for pat, sym in _ALIAS_PATTERNS:
+        if pat.search(title):
             return sym
     return ""
 
@@ -119,12 +132,12 @@ def _classify_impact(title: str) -> tuple:
         return 0, "NEUTRAL", []
     bull_score, bear_score = 0, 0
     hits = []
-    for kw, pts in BULLISH_KW:
-        if kw in low:
+    for pat, kw, pts in _BULL_PATTERNS:
+        if pat.search(title):
             bull_score += pts
             hits.append(kw.upper())
-    for kw, pts in BEARISH_KW:
-        if kw in low:
+    for pat, kw, pts in _BEAR_PATTERNS:
+        if pat.search(title):
             bear_score += pts
             hits.append(kw.upper())
     if bull_score == 0 and bear_score == 0:

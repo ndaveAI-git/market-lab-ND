@@ -56,7 +56,7 @@ def compute_guardrails(expiry_str: str, base_threshold: float = 75.0) -> dict:
     }
 
 
-def _record_and_get_baseline(idx: str, spot: float, atm: float, chain: list) -> tuple:
+def _record_and_get_baseline(idx: str, spot: float, atm: float, chain: list, is_live: bool = True) -> tuple:
     now_ts = int(time.time())
     day_str = datetime.now(IST).strftime("%Y-%m-%d")
     snap_strikes = {}
@@ -78,14 +78,14 @@ def _record_and_get_baseline(idx: str, spot: float, atm: float, chain: list) -> 
             atm_straddle = round(ce_ltp + pe_ltp, 2)
 
     hist = _HISTORY[idx]
-    if not hist or (now_ts - hist[-1]["ts"] >= 12):
+    if is_live and (not hist or (now_ts - hist[-1]["ts"] >= 12)):
         hist.append({"ts": now_ts, "spot": spot, "straddle": atm_straddle, "strikes": snap_strikes})
 
-    # Track session straddle avg / high / low
+    # Track session straddle avg / high / low ONLY during live market (or single init)
     ss = _STRADDLE_SESSION[idx]
     if ss["day"] != day_str and atm_straddle > 0:
         ss.update({"day": day_str, "sum": atm_straddle, "cnt": 1, "open": atm_straddle, "high": atm_straddle, "low": atm_straddle})
-    elif atm_straddle > 0:
+    elif is_live and atm_straddle > 0:
         ss["sum"] += atm_straddle
         ss["cnt"] += 1
         ss["high"] = max(ss["high"], atm_straddle)
@@ -147,8 +147,8 @@ def _compute_straddle_tracker(atm: float, atm_straddle: float, ss: dict) -> dict
 def _detect_premium_trap(idx: str, data: dict, ref_snap: dict) -> dict:
     """Detect when Spot moves strongly (+/- 60+ NIFTY or 200+ SENSEX pts) but the directional option premium fails to expand as Delta predicts."""
     spot = float(data.get("spot") or 0)
-    spot_day_chg = float(data.get("spot_change") or 0)
-    spot_day_pct = float(data.get("spot_pct") or 0)
+    spot_day_chg = float(data.get("spot_chg") if data.get("spot_chg") is not None else (data.get("spot_change") or 0))
+    spot_day_pct = float(data.get("spot_chg_pct") if data.get("spot_chg_pct") is not None else (data.get("spot_pct") or 0))
     atm = float(data.get("atm") or 0)
     chain = data.get("chain") or []
 
@@ -210,7 +210,7 @@ def _detect_premium_trap(idx: str, data: dict, ref_snap: dict) -> dict:
             actual_pts = round(ltp - ref_ltp, 1)
     if actual_pts is None:
         # Fallback to Angel One option day net_change / pct_change if present
-        nc = opt.get("net_change")
+        nc = opt.get("chg") if opt.get("chg") is not None else opt.get("net_change")
         if nc is not None and float(nc) != 0:
             actual_pts = round(float(nc), 1)
         elif opt.get("open") and float(opt.get("open")) > 0:
@@ -278,8 +278,8 @@ def _score_single_option(
     theta = abs(float(opt.get("theta") or 0))
     iv = float(opt.get("iv") or 0)
     oi = int(opt.get("oi") or 0)
-    doi = int(opt.get("oi_change") or 0)
-    vol = int(opt.get("volume") or 0)
+    doi = int(opt.get("oi_chg") if opt.get("oi_chg") is not None else (opt.get("oi_change") or 0))
+    vol = int(opt.get("vol") if opt.get("vol") is not None else (opt.get("volume") or 0))
     bid = float(opt.get("bid") or 0)
     ask = float(opt.get("ask") or 0)
 
@@ -433,12 +433,13 @@ def analyze_chain(data: dict, base_threshold: float = 75.0) -> dict:
     vix = float(data.get("vix") or 14.0)
     chain = data.get("chain") or []
     conf = data.get("confluence") or {}
-    bias = (conf.get("bias") or "NEUTRAL").upper()
+    raw_dir = (conf.get("direction") or conf.get("bias") or "NEUTRAL").upper()
+    bias = "BULLISH" if raw_dir in ("CE", "BULLISH") else ("BEARISH" if raw_dir in ("PE", "BEARISH") else "NEUTRAL")
     metrics = data.get("metrics") or {}
-    max_ce_wall = float(metrics.get("max_call_oi_strike") or 0)
-    max_pe_wall = float(metrics.get("max_put_oi_strike") or 0)
+    max_ce_wall = float(metrics.get("resistance_strike") or metrics.get("max_call_oi_strike") or 0)
+    max_pe_wall = float(metrics.get("support_strike") or metrics.get("max_put_oi_strike") or 0)
 
-    atm_straddle, ss, ref_snap = _record_and_get_baseline(idx, spot, atm, chain)
+    atm_straddle, ss, ref_snap = _record_and_get_baseline(idx, spot, atm, chain, is_live=bool(data.get("live", False)))
     straddle = _compute_straddle_tracker(atm, atm_straddle, ss)
     guardrails = compute_guardrails(data.get("expiry", ""), base_threshold=base_threshold)
     prem_trap = _detect_premium_trap(idx, data, ref_snap)

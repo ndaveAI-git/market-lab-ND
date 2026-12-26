@@ -143,16 +143,17 @@ def enrich_chain(rows: list, spot: float, years_to_expiry: float, lot_sz: int) -
         ce_oi_chg = float(ce.get("oi_chg") or 0.0)
         pe_oi_chg = float(pe.get("oi_chg") or 0.0)
 
-        ce_iv = solve_iv(ce_ltp, spot, k, years_to_expiry, "CE")
-        pe_iv = solve_iv(pe_ltp, spot, k, years_to_expiry, "PE")
+        ce_iv = solve_iv(ce_ltp, spot, k, years_to_expiry, "CE") if ce_ltp > 0 else 0.0
+        pe_iv = solve_iv(pe_ltp, spot, k, years_to_expiry, "PE") if pe_ltp > 0 else 0.0
 
-        ce_g = calc_greeks(spot, k, years_to_expiry, ce_iv or 0.14, "CE")
-        pe_g = calc_greeks(spot, k, years_to_expiry, pe_iv or 0.14, "PE")
+        zero_g = {"delta": 0.0, "gamma": 0.0, "theta_day": 0.0, "theta_hr": 0.0, "vega": 0.0}
+        ce_g = calc_greeks(spot, k, years_to_expiry, ce_iv, "CE") if (ce_ltp > 0 and ce_iv > 0) else zero_g
+        pe_g = calc_greeks(spot, k, years_to_expiry, pe_iv, "PE") if (pe_ltp > 0 and pe_iv > 0) else zero_g
 
-        # GEX in ₹ Crores per 1% move in spot: gamma * OI * lot_size * spot^2 * 0.01 / 1e7
+        # GEX in ₹ Crores per 1% move in spot (Angel One opnInterest is already in shares/qty, so lot_sz is already inside OI)
         scale = (spot * spot * 0.01) / 1e7
-        ce_gex = round(ce_g["gamma"] * ce_oi * scale, 2)
-        pe_gex = round(-pe_g["gamma"] * pe_oi * scale, 2)
+        ce_gex = round(ce_g["gamma"] * ce_oi * scale, 2) if ce_ltp > 0 else 0.0
+        pe_gex = round(-pe_g["gamma"] * pe_oi * scale, 2) if pe_ltp > 0 else 0.0
         strike_net_gex = round(ce_gex + pe_gex, 2)
 
         ce.update({
@@ -193,19 +194,27 @@ def enrich_chain(rows: list, spot: float, years_to_expiry: float, lot_sz: int) -
         if pe_oi > highest_pe_oi[0]:
             highest_pe_oi = (pe_oi, k)
 
-    # Zero-Gamma Flip: strike where cumulative net GEX changes sign near spot
+    # Zero-Gamma Flip: strike closest to spot where per-strike net GEX flips sign
     zero_gamma_flip = spot
-    running = 0.0
-    prev = None
-    for k, g in sorted(cum_gex, key=lambda x: x[0]):
-        running += g
-        if prev is not None and (prev[1] <= 0 <= running or prev[1] >= 0 >= running):
-            zero_gamma_flip = k
-            break
-        prev = (k, running)
+    sorted_g = sorted(cum_gex, key=lambda x: x[0])
+    crossings = []
+    for i in range(1, len(sorted_g)):
+        k0, g0 = sorted_g[i - 1]
+        k1, g1 = sorted_g[i]
+        if (g0 <= 0 < g1) or (g0 >= 0 > g1):
+            frac = abs(g0) / max(abs(g0) + abs(g1), 1e-9)
+            cross_k = round(k0 + frac * (k1 - k0), 1)
+            crossings.append(cross_k)
+    if crossings:
+        zero_gamma_flip = min(crossings, key=lambda x: abs(x - spot))
 
     pcr_oi = round(total_pe_oi / total_ce_oi, 2) if total_ce_oi > 0 else 0.0
-    pcr_chg = round(total_pe_oi_chg / total_ce_oi_chg, 2) if total_ce_oi_chg > 0 else 0.0
+    if total_ce_oi_chg > 0:
+        pcr_chg = round(total_pe_oi_chg / total_ce_oi_chg, 2)
+    elif total_ce_oi_chg < 0 and total_pe_oi_chg > 0:
+        pcr_chg = 2.0  # Strong bullish: Put writing + Call unwinding
+    else:
+        pcr_chg = 0.0
     max_pain = calc_max_pain(rows)
 
     return {

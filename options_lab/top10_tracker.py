@@ -50,7 +50,7 @@ def _fetch_stock_yf(yf_sym: str, timeout: int = 8) -> dict:
         prev_i = valid_idx[-2] if len(valid_idx) >= 2 else last_i
 
         price = meta.get("regularMarketPrice") or closes[last_i]
-        prev = meta.get("chartPreviousClose") or meta.get("previousClose") or closes[prev_i]
+        prev = closes[prev_i] if len(valid_idx) >= 2 else (meta.get("previousClose") or meta.get("chartPreviousClose"))
         if price is None or not prev:
             return {"ok": False}
 

@@ -35,15 +35,25 @@ def _today_str() -> str:
     return _now_ist().strftime("%Y-%m-%d")
 
 
+# Official NSE Equity Derivatives Holidays (2026)
+NSE_HOLIDAYS = {
+    "2026-01-26", "2026-03-03", "2026-03-26", "2026-03-31", "2026-04-03",
+    "2026-04-14", "2026-05-01", "2026-05-28", "2026-06-26", "2026-09-14",
+    "2026-10-02", "2026-10-20", "2026-11-10", "2026-11-24", "2026-12-25",
+}
+
+
 def is_market_hours(dt: datetime = None) -> bool:
     dt = dt or _now_ist()
     if dt.weekday() >= 5:
+        return False
+    if dt.strftime("%Y-%m-%d") in NSE_HOLIDAYS:
         return False
     hm = dt.hour * 100 + dt.minute
     return 915 <= hm <= 1530
 
 
-def _get_angel_auth():
+def _get_angel_auth(force_relogin: bool = False):
     """Reuse saved Angel One SmartAPI credentials & session from lab.prices / lab.brokers without printing keys."""
     from lab import brokers as B
     from lab import prices as P
@@ -53,18 +63,24 @@ def _get_angel_auth():
         return None, None, "Angel One API keys are not saved yet. Connect Angel One from the top bar first."
 
     day = _today_str()
-    sess = P._session("angel")
-    if sess and sess.get("jwt"):
-        return keys["api_key"], sess["jwt"], None
+    if not force_relogin:
+        sess = P._session("angel")
+        if sess and sess.get("jwt"):
+            return keys["api_key"], sess["jwt"], None
 
     with _LOCK:
-        if _SESSION_MEMO["day"] == day and _SESSION_MEMO["jwt"]:
+        if not force_relogin and _SESSION_MEMO["day"] == day and _SESSION_MEMO["jwt"]:
             return _SESSION_MEMO["api_key"], _SESSION_MEMO["jwt"], None
-        b = B.BROKERS.get("angel") or B.Angel()
-        s = b.login(keys)
-        P._keep("angel", s)
-        _SESSION_MEMO.update(day=day, jwt=s["jwt"], api_key=keys["api_key"])
-        return keys["api_key"], s["jwt"], None
+        reg = getattr(B, "ALL", None) or getattr(B, "BROKERS", None) or {}
+        b = reg.get("angel") if isinstance(reg, dict) else None
+        if b is None and hasattr(B, "Angel"):
+            b = B.Angel()
+        if b is None:
+            return None, None, "Angel One broker adapter unavailable in lab.brokers."
+        s_tok = b.login(keys)
+        P._keep("angel", s_tok)
+        _SESSION_MEMO.update(day=day, jwt=s_tok["jwt"], api_key=keys["api_key"])
+        return keys["api_key"], s_tok["jwt"], None
 
 
 def _angel_headers(api_key: str, jwt: str) -> dict:
@@ -193,8 +209,16 @@ def _fetch_full_quotes(headers: dict, exchange_tokens: dict) -> dict:
                 continue
             resp = _post_json(QUOTE_URL, headers, {"mode": "FULL", "exchangeTokens": {exch: batch}})
             if not resp.get("status"):
-                err = resp.get("message") or resp.get("errorcode") or "Quote fetch refused"
-                raise RuntimeError(str(err))
+                code = str(resp.get("errorcode") or "")
+                msg = str(resp.get("message") or "")
+                if code in ("AG8001", "AG8002", "AG8003") or "token" in msg.lower():
+                    ak, njwt, aerr = _get_angel_auth(force_relogin=True)
+                    if not aerr and njwt:
+                        headers.update(_angel_headers(ak, njwt))
+                        resp = _post_json(QUOTE_URL, headers, {"mode": "FULL", "exchangeTokens": {exch: batch}})
+                if not resp.get("status"):
+                    err = resp.get("message") or resp.get("errorcode") or "Quote fetch refused"
+                    raise RuntimeError(str(err))
             fetched = (resp.get("data") or {}).get("fetched") or []
             for item in fetched:
                 tok = str(item.get("symbolToken") or "")
@@ -354,3 +378,27 @@ def fetch_option_candles(exchange: str, token: str, interval: str = "FIVE_MINUTE
     raw = resp.get("data") or []
     candles = [{"t": c[0], "o": c[1], "h": c[2], "l": c[3], "c": c[4], "v": c[5]} for c in raw]
     return {"status": "ok", "exchange": exchange, "token": str(token), "interval": interval, "candles": candles}
+
+
+def fetch_single_quote(exchange: str, token: str) -> dict:
+    """Fetch live Bid/Ask/LTP for a single option token (even if outside ATM±10 or on another expiry)."""
+    if not exchange or not token:
+        return {}
+    try:
+        api_key, jwt, auth_err = _get_angel_auth()
+        if auth_err or not jwt:
+            return {}
+        headers = _angel_headers(api_key, jwt)
+        qmap = _fetch_full_quotes(headers, {str(exchange): [str(token)]})
+        q = qmap.get(str(token)) or {}
+        if not q:
+            return {}
+        ltp = float(q.get("ltp") or 0.0)
+        depth = q.get("depth") or {}
+        buy_d = depth.get("buy") or []
+        sell_d = depth.get("sell") or []
+        bid = float(buy_d[0].get("price") or 0.0) if buy_d else 0.0
+        ask = float(sell_d[0].get("price") or 0.0) if sell_d else 0.0
+        return {"token": str(token), "exchange": str(exchange), "ltp": round(ltp, 2), "bid": round(bid, 2), "ask": round(ask, 2)}
+    except Exception:
+        return {}
