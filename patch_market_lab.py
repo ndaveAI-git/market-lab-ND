@@ -1,5 +1,5 @@
-"""Idempotent patcher (v3): hooks Options Lab routes into app.py, binds 0.0.0.0 for Azure VM,
-adds Azure VM public IP to _local() POST allowlist, and adds Options Lab link to web/index.html."""
+"""Idempotent patcher (v5 Pro): hooks Options Lab + Fast Tick + AI Quant Lab routes into app.py,
+binds 0.0.0.0 for Azure VM, adds Azure VM public IP to _local() POST allowlist, and adds Options Lab link."""
 import os
 from pathlib import Path
 
@@ -28,10 +28,10 @@ def patch_app_py():
         s = s.replace('("localhost", "127.0.0.1")', f'("localhost", "127.0.0.1", "{VM_PUBLIC_IP}")')
         changed = True
 
-    # 3. Hook Options Lab imports & routes if not already present
+    # 3. Hook Options Lab + AI Quant Lab imports & routes if not already present
     if "/api/opt/overview" not in s:
         imp_lines = [
-            "# --- Options Scalp Lab (v3) ---",
+            "# --- Options Scalp Lab (v5 Pro) ---",
             "from options_lab import service as OPT",
             "from options_lab import angel_options as OPT_AO",
             "from options_lab import paper_trader as OPT_PT",
@@ -50,6 +50,8 @@ def patch_app_py():
         s = "\n".join(lines) + "\n"
 
         post_hook = (
+            '            if u.path.startswith("/api/ai/"):\n'
+            '                return self.send_json(AI_LAB.handle_ai_post(u.path, body))\n'
             '            if u.path.startswith("/api/opt/"):\n'
             '                return self.send_json(OPT.handle_post(u.path, body))\n'
         )
@@ -62,6 +64,8 @@ def patch_app_py():
             '                return self.send_json(AI_LAB.get_replay_stream(q.get("symbol", "^NSEI"), q.get("range", "1y"), q.get("strategy", "ema_cross")))\n'
             '            if u.path == "/api/ai/health":\n'
             '                return self.send_json(AI_LAB.get_health_status())\n'
+            '            if u.path == "/api/opt/tick":\n'
+            '                return self.send_json(OPT.get_fast_tick(q.get("index", "NIFTY"), q.get("expiry") or None))\n'
             '            if u.path == "/api/opt/news":\n'
             '                return self.send_json(OPT.get_news(q.get("q", "")))\n'
             '            if u.path == "/api/opt/overview":\n'
@@ -86,41 +90,38 @@ def patch_app_py():
         if "def boot():" in s and "OPT.start_background()" not in s:
             s = s.replace("def boot():\n", "def boot():\n    OPT.start_background()\n", 1)
         changed = True
-    elif "/api/ai/overview" not in s:
-        if "from ai_lab import service as AI_LAB" not in s:
-            s = s.replace("from options_lab import storage as OPT_ST", "from options_lab import storage as OPT_ST\nfrom ai_lab import service as AI_LAB", 1)
-        ai_get = (
-            '            if u.path == "/api/ai/overview":\n'
-            '                return self.send_json(AI_LAB.get_ai_overview(q.get("symbol", "^NSEI"), q.get("range", "2y"), q.get("force") == "1"))\n'
-            '            if u.path == "/api/ai/replay":\n'
-            '                return self.send_json(AI_LAB.get_replay_stream(q.get("symbol", "^NSEI"), q.get("range", "1y"), q.get("strategy", "ema_cross")))\n'
-            '            if u.path == "/api/ai/health":\n'
-            '                return self.send_json(AI_LAB.get_health_status())\n'
-        )
-        s = s.replace('            if u.path == "/api/opt/overview":', ai_get + '            if u.path == "/api/opt/overview":', 1)
-        ai_post = (
-            '            if u.path.startswith("/api/ai/"):\n'
-            '                return self.send_json(AI_LAB.handle_ai_post(u.path, body))\n'
-        )
-        s = s.replace('            if u.path.startswith("/api/opt/"):', ai_post + '            if u.path.startswith("/api/opt/"):', 1)
-        changed = True
-    elif "/api/opt/news" not in s:
-        news_route = (
-            '            if u.path == "/api/ai/overview":\n'
-            '                return self.send_json(AI_LAB.get_ai_overview(q.get("symbol", "^NSEI"), q.get("range", "2y"), q.get("force") == "1"))\n'
-            '            if u.path == "/api/ai/replay":\n'
-            '                return self.send_json(AI_LAB.get_replay_stream(q.get("symbol", "^NSEI"), q.get("range", "1y"), q.get("strategy", "ema_cross")))\n'
-            '            if u.path == "/api/ai/health":\n'
-            '                return self.send_json(AI_LAB.get_health_status())\n'
-            '            if u.path == "/api/opt/news":\n'
-            '                return self.send_json(OPT.get_news(q.get("q", "")))\n'
-        )
-        s = s.replace('            if u.path == "/api/opt/overview":', news_route + '            if u.path == "/api/opt/overview":', 1)
-        changed = True
+    else:
+        # Incremental upgrades for already-patched app.py
+        if "/api/ai/overview" not in s:
+            if "from ai_lab import service as AI_LAB" not in s:
+                s = s.replace("from options_lab import storage as OPT_ST", "from options_lab import storage as OPT_ST\nfrom ai_lab import service as AI_LAB", 1)
+            ai_get = (
+                '            if u.path == "/api/ai/overview":\n'
+                '                return self.send_json(AI_LAB.get_ai_overview(q.get("symbol", "^NSEI"), q.get("range", "2y"), q.get("force") == "1"))\n'
+                '            if u.path == "/api/ai/replay":\n'
+                '                return self.send_json(AI_LAB.get_replay_stream(q.get("symbol", "^NSEI"), q.get("range", "1y"), q.get("strategy", "ema_cross")))\n'
+                '            if u.path == "/api/ai/health":\n'
+                '                return self.send_json(AI_LAB.get_health_status())\n'
+            )
+            s = s.replace('            if u.path == "/api/opt/overview":', ai_get + '            if u.path == "/api/opt/overview":', 1)
+            ai_post = (
+                '            if u.path.startswith("/api/ai/"):\n'
+                '                return self.send_json(AI_LAB.handle_ai_post(u.path, body))\n'
+            )
+            s = s.replace('            if u.path.startswith("/api/opt/"):', ai_post + '            if u.path.startswith("/api/opt/"):', 1)
+            changed = True
+
+        if "/api/opt/tick" not in s:
+            tick_route = (
+                '            if u.path == "/api/opt/tick":\n'
+                '                return self.send_json(OPT.get_fast_tick(q.get("index", "NIFTY"), q.get("expiry") or None))\n'
+            )
+            s = s.replace('            if u.path == "/api/opt/overview":', tick_route + '            if u.path == "/api/opt/overview":', 1)
+            changed = True
 
     if changed:
         p.write_text(s, encoding="utf-8")
-        print("Patched app.py successfully (routes + 0.0.0.0 bind + public IP allowlist).")
+        print("Patched app.py successfully (v5 Pro routes + /api/opt/tick + 0.0.0.0 bind + public IP allowlist).")
     else:
         print("app.py already up to date.")
 

@@ -1,4 +1,7 @@
-"""Background polling service & API dispatcher for Market Lab — Options Scalp Lab (v3)."""
+"""Two-Speed Background Polling Service & API Dispatcher for Market Lab — Options Scalp Lab (v5 Pro).
+- Fast Lane (2.0s during live market): Angel One batch quotes (Spot + VIX + Option Chain) + Open Trade SL/Target management.
+- Slow Lane (30s–90s independent thread): Top 10 Heavyweights, Global Macro, BSE/RSS News Radar (never blocks Option Chain!).
+"""
 import threading
 import time
 from datetime import datetime
@@ -17,15 +20,73 @@ from options_lab import top10_tracker as T10
 from options_lab.charges import calc_charges, lot_size
 
 IST = ZoneInfo("Asia/Kolkata")
-_STATE_LOCK = threading.Lock()
+_STATE_LOCK = threading.RLock()
 _CACHE = {"NIFTY": None, "SENSEX": None}
 _PREV_OI = {"NIFTY": {}, "SENSEX": {}}
 _PREV_OI_DAY = {"NIFTY": "", "SENSEX": ""}
 _LAST_LOG_MIN = {"NIFTY": "", "SENSEX": ""}
+_SLOW_CACHE = {
+    "top10": None,
+    "macro": None,
+    "news_radar": None,
+    "top10_ts": 0,
+    "macro_ts": 0,
+    "news_ts": 0,
+}
+_ACTIVE_INDEX = "NIFTY"
+_ACTIVE_EXPIRY = None
 _STARTED = False
 
 
+def _get_cached_slow() -> tuple:
+    with _STATE_LOCK:
+        return _SLOW_CACHE["top10"], _SLOW_CACHE["macro"], _SLOW_CACHE["news_radar"]
+
+
+def _refresh_slow_once(force: bool = False):
+    """Refresh Top 10, Global Macro, and News Radar independently (never blocks Fast Lane)."""
+    now = int(time.time())
+    st = ST.get_settings()
+    with _STATE_LOCK:
+        nifty_spot = float((_CACHE.get("NIFTY") or {}).get("spot") or 25000.0)
+        t10_due = force or (_SLOW_CACHE["top10"] is None) or (now - _SLOW_CACHE["top10_ts"] >= 30)
+        mac_due = force or (_SLOW_CACHE["macro"] is None) or (now - _SLOW_CACHE["macro_ts"] >= 90)
+        news_due = force or (_SLOW_CACHE["news_radar"] is None) or (now - _SLOW_CACHE["news_ts"] >= 45)
+
+    if t10_due:
+        try:
+            t10 = T10.get_top10_snapshot(nifty_spot=nifty_spot, extra_stocks=st.get("custom_stocks") or [], force=force)
+            with _STATE_LOCK:
+                _SLOW_CACHE["top10"] = t10
+                _SLOW_CACHE["top10_ts"] = int(time.time())
+        except Exception:
+            pass
+
+    if mac_due:
+        try:
+            mac = MI.get_macro_snapshot(extra_symbols=st.get("custom_macro") or [], force=force)
+            with _STATE_LOCK:
+                _SLOW_CACHE["macro"] = mac
+                _SLOW_CACHE["macro_ts"] = int(time.time())
+        except Exception:
+            pass
+
+    if news_due:
+        try:
+            with _STATE_LOCK:
+                t10_cur = _SLOW_CACHE["top10"] or {}
+            t10_stocks = (t10_cur.get("stocks") or []) + (t10_cur.get("custom_stocks") or [])
+            nr = NR.get_news_radar(top10_stocks=t10_stocks, force=force)
+            with _STATE_LOCK:
+                _SLOW_CACHE["news_radar"] = nr
+                _SLOW_CACHE["news_ts"] = int(time.time())
+        except Exception:
+            pass
+
+
 def refresh_index(index_name: str, expiry: str = None, allow_auto: bool = False) -> dict:
+    """Fast-lane refresh: ONLY fetches Angel One Option Chain + local Greeks/Confluence/Analyst (~300ms)."""
+    t0 = time.time()
     idx = index_name.upper()
     if idx not in ("NIFTY", "SENSEX"):
         idx = "NIFTY"
@@ -49,8 +110,8 @@ def refresh_index(index_name: str, expiry: str = None, allow_auto: bool = False)
         _PREV_OI_DAY[idx] = data.get("day", "")
 
     st = ST.get_settings()
-    t10_snap = T10.get_top10_snapshot(nifty_spot=float(data.get("spot") or 25000.0), extra_stocks=st.get("custom_stocks") or [], force=False)
-    mac_snap = MI.get_macro_snapshot(extra_symbols=st.get("custom_macro") or [], force=False)
+    t10_snap, mac_snap, _ = _get_cached_slow()
+
     conf = CF.evaluate_confluence(
         data,
         sl_pct=float(st.get("sl_pct", 12.0)),
@@ -64,10 +125,11 @@ def refresh_index(index_name: str, expiry: str = None, allow_auto: bool = False)
     data["oi_traps"] = OT.detect_oi_traps(data)
     data["db_size_mb"] = ST.db_size_mb()
 
-    # v3 Senior Quantitative Options Analyst (Premium Trap + Straddle Decay + 15m OI Velocity + Per-Strike Buy %)
+    # Senior Quantitative Options Analyst (Premium Trap + Straddle Decay + 15m OI Velocity + Per-Strike Buy %)
     base_thr = float(st.get("score_threshold", 75))
     analyst = OA.analyze_chain(data, base_threshold=base_thr)
     data["analyst"] = analyst
+    data["fetch_ms"] = int((time.time() - t0) * 1000)
 
     bs = data["best_strike"]
     if bs and bs.get("entry", 0) > 0:
@@ -88,7 +150,6 @@ def refresh_index(index_name: str, expiry: str = None, allow_auto: bool = False)
             ST.save_snapshot(idx, data["day"], hhmm, data)
             _LAST_LOG_MIN[idx] = hhmm
 
-        # v3 Auto-Buy Safety Gates: block during Premium Trap or Straddle Sellers Control, and respect Lunch/Expiry threshold
         prem_trap_active = bool((analyst.get("premium_trap") or {}).get("trap_active"))
         straddle_sellers = (analyst.get("straddle") or {}).get("regime") == "SELLERS_CONTROL"
         eff_thr = float((analyst.get("guardrails") or {}).get("effective_threshold") or base_thr)
@@ -97,7 +158,11 @@ def refresh_index(index_name: str, expiry: str = None, allow_auto: bool = False)
             if prem_trap_active or straddle_sellers or not conf.get("gate_pass") or float(conf.get("score") or 0) < eff_thr:
                 try:
                     from ai_lab.service import log_shadow_rejection
-                    rej = "Premium Trap" if prem_trap_active else ("Straddle Sellers Control" if straddle_sellers else ("Gate Blocked" if not conf.get("gate_pass") else f"Score < {eff_thr}"))
+                    rej = (
+                        "Premium Trap" if prem_trap_active
+                        else ("Straddle Sellers Control" if straddle_sellers
+                              else ("Gate Blocked" if not conf.get("gate_pass") else f"Score < {eff_thr}"))
+                    )
                     log_shadow_rejection(idx, bs.get("opt_type", ""), bs.get("strike", 0), bs.get("ltp", 0), rej, float(conf.get("score") or 0))
                 except Exception:
                     pass
@@ -118,15 +183,35 @@ def refresh_index(index_name: str, expiry: str = None, allow_auto: bool = False)
     return data
 
 
-def _worker():
+def _fast_worker():
+    """Fast-Lane 2.0s tick loop: prioritizes active index every 2s during live market."""
+    tick_n = 0
     while True:
         try:
-            wait_s = 15 if AO.is_market_hours() else 120
-            for idx in ("NIFTY", "SENSEX"):
-                refresh_index(idx, allow_auto=True)
-            time.sleep(wait_s)
+            is_live = AO.is_market_hours()
+            with _STATE_LOCK:
+                primary = _ACTIVE_INDEX
+            secondary = "SENSEX" if primary == "NIFTY" else "NIFTY"
+
+            refresh_index(primary, allow_auto=True)
+            if (tick_n % 5 == 0) or (not is_live):
+                refresh_index(secondary, allow_auto=True)
+
+            tick_n += 1
+            time.sleep(2.0 if is_live else 60.0)
         except Exception:
-            time.sleep(30)
+            time.sleep(5.0)
+
+
+def _slow_worker():
+    """Slow-Lane independent thread for Top 10 Stocks, Global Macro, and News Radar."""
+    time.sleep(1.5)
+    while True:
+        try:
+            _refresh_slow_once(force=False)
+            time.sleep(15.0 if AO.is_market_hours() else 90.0)
+        except Exception:
+            time.sleep(30.0)
 
 
 def start_background():
@@ -135,33 +220,54 @@ def start_background():
         return
     ST.init_db()
     _STARTED = True
-    t = threading.Thread(target=_worker, name="options-lab-worker", daemon=True)
-    t.start()
+    threading.Thread(target=_fast_worker, name="options-lab-fast", daemon=True).start()
+    threading.Thread(target=_slow_worker, name="options-lab-slow", daemon=True).start()
 
 
 def get_live_state(index_name: str = "NIFTY", expiry: str = None, force: bool = False) -> dict:
+    global _ACTIVE_INDEX, _ACTIVE_EXPIRY
     idx = index_name.upper()
     if idx not in ("NIFTY", "SENSEX"):
         idx = "NIFTY"
+    with _STATE_LOCK:
+        _ACTIVE_INDEX = idx
+        _ACTIVE_EXPIRY = expiry
+        cached = _CACHE.get(idx)
+
     if expiry or force:
         return refresh_index(idx, expiry=expiry, allow_auto=False)
-    with _STATE_LOCK:
-        cached = _CACHE.get(idx)
-    if cached and (int(time.time()) - int(cached.get("ts") or 0) < 25):
+    max_age = 4 if AO.is_market_hours() else 90
+    if cached and (int(time.time()) - int(cached.get("ts") or 0) <= max_age):
         return cached
     return refresh_index(idx, allow_auto=False)
+
+
+def get_fast_tick(index_name: str = "NIFTY", expiry: str = None) -> dict:
+    """Ultra-lightweight 2-second tick payload (Chain + Analyst + Account + Open Trades only)."""
+    t0 = time.time()
+    data = get_live_state(index_name, expiry=expiry, force=False)
+    open_trades = [t for t in PT.list_trades(30) if t["status"] == "OPEN"]
+    return {
+        "market": data,
+        "account": PT.get_account_summary(),
+        "open_trades": open_trades,
+        "server_ts": int(time.time()),
+        "tick_ms": int((time.time() - t0) * 1000),
+    }
 
 
 def get_overview(index_name: str = "NIFTY", expiry: str = None, force: bool = False) -> dict:
     data = get_live_state(index_name, expiry=expiry, force=force)
     st = ST.get_settings()
-    nifty_spot = float(data.get("spot") or 25000.0) if data.get("index") == "NIFTY" else float((_CACHE.get("NIFTY") or {}).get("spot") or 25000.0)
-    top10 = T10.get_top10_snapshot(nifty_spot=nifty_spot, extra_stocks=st.get("custom_stocks") or [], force=force)
+    t10, mac, nr = _get_cached_slow()
+    if force or t10 is None or mac is None or nr is None:
+        _refresh_slow_once(force=force)
+        t10, mac, nr = _get_cached_slow()
     return {
         "market": data,
-        "top10": top10,
-        "macro": MI.get_macro_snapshot(extra_symbols=st.get("custom_macro") or [], force=force),
-        "news_radar": NR.get_news_radar(top10_stocks=(top10.get("stocks") or []) + (top10.get("custom_stocks") or []), force=force),
+        "top10": t10 or {},
+        "macro": mac or {},
+        "news_radar": nr or {},
         "account": PT.get_account_summary(),
         "settings": st,
         "backtest": PT.compute_backtest_stats(),
@@ -178,7 +284,6 @@ def handle_post(path: str, body: dict) -> dict:
         idx = (body.get("index") or "NIFTY").upper()
         lots = max(1, min(50, int(body.get("lots") or 1)))
         st_data = get_live_state(idx)
-        # Always resolve entry price server-side (never trust client-supplied prices)
         req_si = body.get("strike_info") or {}
         req_tok = str(req_si.get("token") or "")
         strike_info = None
@@ -211,7 +316,6 @@ def handle_post(path: str, body: dict) -> dict:
         )
     if path == "/api/opt/trade/close":
         tid = int(body.get("trade_id") or 0)
-        # Always resolve live server-side Bid/LTP (ignore client-supplied fake exit_price)
         exit_px = 0.0
         opens = [t for t in PT.list_trades(50) if t["id"] == tid and t["status"] == "OPEN"]
         if not opens:
@@ -230,5 +334,8 @@ def handle_post(path: str, body: dict) -> dict:
             return {"ok": False, "error": "Live exit price unavailable from broker feed."}
         return PT.close_paper_trade(tid, exit_px, body.get("reason") or "MANUAL_EXIT")
     if path == "/api/opt/settings":
-        return {"ok": True, "settings": ST.update_settings(body or {})}
+        res = {"ok": True, "settings": ST.update_settings(body or {})}
+        if "custom_stocks" in (body or {}) or "custom_macro" in (body or {}):
+            threading.Thread(target=_refresh_slow_once, kwargs={"force": True}, daemon=True).start()
+        return res
     return {"ok": False, "error": "Unknown POST endpoint"}

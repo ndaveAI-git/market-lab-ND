@@ -301,7 +301,7 @@ def compute_backtest_stats() -> dict:
     with _LOCK:
         c = _conn()
         try:
-            closed = c.execute("SELECT day, entry_time, net_pnl, gross_pnl, total_charges, exit_reason FROM paper_trades WHERE status='CLOSED' ORDER BY id ASC").fetchall()
+            closed = c.execute("SELECT day, entry_time, net_pnl, gross_pnl, total_charges, exit_reason, opt_type, entry_score FROM paper_trades WHERE status='CLOSED' ORDER BY id ASC").fetchall()
             snap_cnt = c.execute("SELECT COUNT(*) as n FROM snapshots").fetchone()["n"]
         finally:
             c.close()
